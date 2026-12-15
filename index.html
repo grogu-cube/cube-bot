@@ -6,6 +6,9 @@
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
 <title>Cube Bot</title>
+<!-- Telegram Mini App bridge. Harmless in ordinary browsers: initTelegram()
+     below only calls ready()/expand() when actually inside Telegram. -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1659,16 +1662,27 @@ $('copyBtn').addEventListener('click', function(){
     $('copyLabel').textContent = 'Copied';
     setTimeout(function(){ $('copyLabel').textContent = 'Copy moves'; }, 1600);
   }
-  if (navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
-  } else fallback();
+  function failed(){
+    // Clipboard can be blocked inside webviews (e.g. Telegram) — say so
+    // on the button instead of failing silently or showing an error toast.
+    $('copyLabel').textContent = 'Copy not available here';
+    setTimeout(function(){ $('copyLabel').textContent = 'Copy moves'; }, 2200);
+  }
   function fallback(){
     var ta = document.createElement('textarea');
     ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); done(); } catch(e){}
+    document.body.appendChild(ta);
+    var ok = false;
+    try { ta.select(); ok = document.execCommand('copy'); } catch(e){}
     ta.remove();
+    if (ok) done(); else failed();
   }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      var p = navigator.clipboard.writeText(text);
+      if (p && p.then) p.then(done, fallback); else done();
+    } else fallback();
+  } catch(e){ fallback(); }
 });
 document.addEventListener('keydown', function(e){
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
@@ -1867,7 +1881,7 @@ var dragLast = null;
 els.gl.addEventListener('pointerdown', function(e){
   dragging = true; dragLast = {x:e.clientX, y:e.clientY};
   viewTween = null;
-  els.gl.setPointerCapture(e.pointerId);
+  try { els.gl.setPointerCapture(e.pointerId); } catch(err){}
 });
 els.gl.addEventListener('pointermove', function(e){
   if (!dragging || !dragLast) return;
@@ -1924,11 +1938,30 @@ function loop(now){
 
 /* ================= init ================= */
 window.addEventListener('error', function(e){
-  if (els.glError && e.message){
-    els.glError.style.display = 'block';
-    els.glError.textContent = 'Something hit a snag: ' + e.message;
-  }
+  var msg = e && e.message ? String(e.message) : '';
+  if (!msg || !els.glError) return;
+  // Errors inside cross-origin scripts (Telegram's bridge, other CDN code)
+  // are reported to the page only as a generic "Script error." with no
+  // filename or line number. The app itself is unaffected, so don't alarm
+  // the user with a toast for those. Real in-app errors carry a specific
+  // message (and usually a location) and still surface below.
+  if (/^script error\.?$/i.test(msg.trim()) && !e.filename && !e.lineno) return;
+  els.glError.style.display = 'block';
+  els.glError.textContent = 'Something hit a snag: ' + msg;
 });
+function initTelegram(){
+  try {
+    var tg = window.Telegram && window.Telegram.WebApp;
+    if (!tg) return;
+    // telegram-web-app.js also loads in ordinary browsers, where platform
+    // is 'unknown' and initData is empty — do nothing there.
+    var inTelegram = !!tg.initData || (tg.platform && tg.platform !== 'unknown');
+    if (!inTelegram) return;
+    if (tg.ready) tg.ready();
+    if (tg.expand) tg.expand();
+  } catch (e) { /* never let the Telegram bridge break the app */ }
+}
+initTelegram();
 loadExample();
 selectFace(activeFace, false);
 refreshEntry();
@@ -2022,25 +2055,46 @@ function spokenMove(m){
   if (mv.power === 3) return face + ', counter-clockwise.';
   return face + ', clockwise.';
 }
+function speechAvailable(){
+  // Accessing speechSynthesis itself can throw in restricted webviews.
+  try { return !!(window.speechSynthesis && window.SpeechSynthesisUtterance); }
+  catch(e){ return false; }
+}
+function voiceUnavailable(){
+  // Degrade quietly: voice off, button explains, no error toast, and
+  // hands-free mode stops waiting for speech that will never finish.
+  voiceOn = false;
+  var btn = $('voiceBtn');
+  if (btn){ btn.setAttribute('aria-pressed', 'false'); btn.textContent = 'Voice not available here'; }
+}
 function stopSpeaking(){
   speakToken++;
-  if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch(e){}
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e){}
 }
 function speakText(text, thenAdvance){
-  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return false;
+  if (!speechAvailable()) return false;
   stopSpeaking();
   var token = speakToken;
-  var u = new SpeechSynthesisUtterance(text);
-  u.rate = 0.95; u.pitch = 1;
-  u.onend = function(){
-    if (token !== speakToken) return;
-    if (thenAdvance && voiceOn && voiceAutoOn() && solution && step < solution.length && !anim){
-      setTimeout(function(){
-        if (token === speakToken && voiceOn && voiceAutoOn()) stepForward();
-      }, 900);
-    }
-  };
-  speechSynthesis.speak(u);
+  try {
+    var u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.95; u.pitch = 1;
+    u.onend = function(){
+      if (token !== speakToken) return;
+      if (thenAdvance && voiceOn && voiceAutoOn() && solution && step < solution.length && !anim){
+        setTimeout(function(){
+          if (token === speakToken && voiceOn && voiceAutoOn()) stepForward();
+        }, 900);
+      }
+    };
+    u.onerror = function(){
+      if (token !== speakToken) return; // cancelled/interrupted by us
+      voiceUnavailable();
+    };
+    speechSynthesis.speak(u);
+  } catch(e){
+    voiceUnavailable();
+    return false;
+  }
   return true;
 }
 function maybeSpeakStep(){
@@ -2055,7 +2109,7 @@ function maybeSpeakStep(){
   }
 }
 $('voiceBtn').addEventListener('click', function(){
-  if (!window.speechSynthesis){
+  if (!speechAvailable()){
     this.textContent = 'Voice not supported here';
     this.disabled = true;
     return;
@@ -2751,6 +2805,16 @@ var scanOpenToken = 0, scanCanvas = null, scanSamples = null;
 var scanAlign = { x:0, y:0, k:1, rot:0 };
 var scanCentreDetected = null, scanLiveQueued = false;
 
+function hasCamera(){
+  // Accessing mediaDevices can throw in restricted webviews (e.g. Telegram).
+  try { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
+  catch(e){ return false; }
+}
+function stopStream(stream){
+  try {
+    if (stream) stream.getTracks().forEach(function(t){ try { t.stop(); } catch(e){} });
+  } catch(e){}
+}
 function getCameraStream(){
   var attempts = [
     { video:{ facingMode:{ ideal:'environment' }, width:{ ideal:1280 }, height:{ ideal:1280 } }, audio:false },
@@ -2758,7 +2822,12 @@ function getCameraStream(){
     { video:true, audio:false }
   ];
   function attempt(i){
-    return navigator.mediaDevices.getUserMedia(attempts[i]).catch(function(err){
+    var p;
+    // Some webviews throw synchronously instead of rejecting the promise;
+    // normalise so callers' .catch() fallback message always runs.
+    try { p = navigator.mediaDevices.getUserMedia(attempts[i]); }
+    catch(err){ p = Promise.reject(err); }
+    return Promise.resolve(p).catch(function(err){
       var retryable = err && (err.name === 'OverconstrainedError' ||
                               err.name === 'NotFoundError' || err.name === 'TypeError');
       if (retryable && i < attempts.length - 1) return attempt(i + 1);
@@ -3096,14 +3165,14 @@ function openScanner(){
   $('scanAlignHint').textContent = 'Move your phone until each sticker fills one gold square — or drag and pinch the preview to fine-tune.';
   resetScanAlign();
   setScanDots(null, null);
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+  if (!hasCamera()){
     setScanMsg('This browser can\'t open the camera here. Use “Use a photo instead” below, or close this and paint the stickers by hand — that always works.', true);
     return;
   }
   setScanMsg('Starting camera…');
   getCameraStream().then(function(stream){
     if (token !== scanOpenToken || $('scanModal').hidden){
-      stream.getTracks().forEach(function(t){ t.stop(); });
+      stopStream(stream);
       return;
     }
     scanStream = stream;
@@ -3129,7 +3198,7 @@ function closeScanner(){
   scanOpenToken++;
   stopScanLive();
   $('scanCentreWarn').hidden = true;
-  if (scanStream){ scanStream.getTracks().forEach(function(t){ t.stop(); }); scanStream = null; }
+  if (scanStream){ stopStream(scanStream); scanStream = null; }
   var v = $('scanVideo'); v.srcObject = null;
   scanCalibrating = false;
   $('scanModal').hidden = true;
@@ -3352,7 +3421,7 @@ $('scanFile').addEventListener('change', function(){
     img.hidden = false;
     $('scanVideo').hidden = true;
     stopScanLive();
-    if (scanStream){ scanStream.getTracks().forEach(function(t){ t.stop(); }); scanStream = null; }
+    if (scanStream){ stopStream(scanStream); scanStream = null; }
     setScanSourceSize(img, img.naturalWidth, img.naturalHeight);
     $('scanAlignHint').textContent = 'Drag the photo to move it · pinch or Zoom to resize · twist or Rotate to straighten. Every dot should sit in a sticker centre.';
     resetScanAlign();
@@ -4178,7 +4247,7 @@ function openArGuide(){
   $('arModal').hidden = false;
   renderArGuide();
   var msg = $('arMsg');
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+  if (!hasCamera()){
     msg.className = 'scan-msg error';
     msg.textContent = 'This browser can\'t open the camera here — the arrows and instructions above still work as a guide without the camera view.';
     return;
@@ -4198,7 +4267,7 @@ function openArGuide(){
   });
 }
 function closeArGuide(){
-  if (arStream){ arStream.getTracks().forEach(function(t){ t.stop(); }); arStream = null; }
+  if (arStream){ stopStream(arStream); arStream = null; }
   $('arVideo').srcObject = null;
   $('arModal').hidden = true;
 }
@@ -4337,7 +4406,8 @@ $('exportReplayBtn').addEventListener('click', function(){
     return;
   }
   var mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].filter(function(t){
-    return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t);
+    try { return !!(MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)); }
+    catch(e){ return false; }
   })[0];
   if (!mime){
     msg.textContent = 'WebM recording isn\'t supported in this browser, so the replay can\'t be exported here.';
@@ -4345,38 +4415,58 @@ $('exportReplayBtn').addEventListener('click', function(){
   }
   stopSpeaking();
   jumpTo(0);
-  var stream = canvas.captureStream(30);
-  var recorder = new MediaRecorder(stream, {mimeType:mime, videoBitsPerSecond:5000000});
+  var recorder;
+  try {
+    // captureStream/MediaRecorder can throw synchronously in webviews
+    // even when they appear to exist.
+    var stream = canvas.captureStream(30);
+    recorder = new MediaRecorder(stream, {mimeType:mime, videoBitsPerSecond:5000000});
+  } catch(e){
+    msg.textContent = 'Video export isn\'t available in this browser. Try Chrome or Edge on desktop/Android for WebM export.';
+    return;
+  }
   var chunks = [];
   recorder.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
   recorder.onstop = function(){
-    var blob = new Blob(chunks, {type:'video/webm'});
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = 'cube-bot-replay.webm';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
-    msg.textContent = 'Replay exported as cube-bot-replay.webm — share it anywhere that plays WebM video.';
+    try {
+      var blob = new Blob(chunks, {type:'video/webm'});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'cube-bot-replay.webm';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+      msg.textContent = 'Replay exported as cube-bot-replay.webm — share it anywhere that plays WebM video.';
+    } catch(e){
+      msg.textContent = 'The replay couldn\'t be saved in this browser. Try Chrome or Edge on desktop/Android for WebM export.';
+    }
     $('exportReplayBtn').disabled = false;
   };
   $('exportReplayBtn').disabled = true;
   msg.textContent = 'Recording the replay… keep this tab in front until it finishes.';
-  recorder.start(200);
+  try { recorder.start(200); }
+  catch(e){
+    $('exportReplayBtn').disabled = false;
+    msg.textContent = 'Video export isn\'t available in this browser. Try Chrome or Edge on desktop/Android for WebM export.';
+    return;
+  }
   playing = true;
   nextMoveAt = performance.now() + 400;
   renderPlayer();
+  function stopRecorder(){
+    try { if (recorder.state !== 'inactive') recorder.stop(); } catch(e){}
+  }
   var watcher = setInterval(function(){
     if (!playing && !anim && step >= solution.length){
       clearInterval(watcher);
-      setTimeout(function(){ if (recorder.state !== 'inactive') recorder.stop(); }, 500);
+      setTimeout(stopRecorder, 500);
     }
   }, 250);
   setTimeout(function(){
     clearInterval(watcher);
-    if (recorder.state !== 'inactive') recorder.stop();
+    stopRecorder();
   }, 120000);
 });
 
@@ -4945,9 +5035,23 @@ $('raceCopyBtn').addEventListener('click', function(){
   var input = $('raceCodeOut');
   if (!input.value){ $('raceTimerMsg').textContent = 'Create a race scramble first, then copy the code.'; return; }
   function done(){ $('raceCopyBtn').textContent = 'Copied!'; setTimeout(function(){ $('raceCopyBtn').textContent = 'Copy race code'; }, 1600); }
-  if (navigator.clipboard && navigator.clipboard.writeText)
-    navigator.clipboard.writeText(input.value).then(done, function(){ input.select(); try { document.execCommand('copy'); done(); } catch(e){} });
-  else { input.select(); try { document.execCommand('copy'); done(); } catch(e){} }
+  function fallback(){
+    var ok = false;
+    try { input.select(); ok = document.execCommand('copy'); } catch(e){}
+    if (ok) done();
+    else {
+      // Clipboard blocked (common in webviews): leave the code selected
+      // so it can be copied by hand, and say so in place.
+      try { input.select(); } catch(e){}
+      $('raceTimerMsg').textContent = 'Copy isn\'t available here — the race code above is selected, so copy it manually and send it to your friend.';
+    }
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      var p = navigator.clipboard.writeText(input.value);
+      if (p && p.then) p.then(done, fallback); else done();
+    } else fallback();
+  } catch(e){ fallback(); }
 });
 $('raceAcceptBtn').addEventListener('click', function(){
   var decoded = decodeRace($('raceCodeIn').value);
