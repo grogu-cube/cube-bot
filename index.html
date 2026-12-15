@@ -44,10 +44,10 @@
   #canvasWrap{position:relative; height:470px;}
   #gl{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab;}
   #gl:active{cursor:grabbing;}
-  .stage-top{position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center; padding:14px 16px; pointer-events:none;}
-  .stage-label{font-size:.82rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted);}
+  .stage-top{position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px 16px; pointer-events:none;}
+  .stage-label{font-size:.82rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .stage-label b{color:var(--text);}
-  .ghost-btn{pointer-events:auto; font-size:.8rem; font-weight:700; color:var(--muted); border:1px solid var(--line2); border-radius:999px; padding:0 14px; min-height:36px; background:rgba(10,11,16,.55); backdrop-filter:blur(6px);}
+  .ghost-btn{pointer-events:auto; flex:0 0 auto; white-space:nowrap; font-size:.8rem; font-weight:700; color:var(--muted); border:1px solid var(--line2); border-radius:999px; padding:0 14px; min-height:36px; background:rgba(10,11,16,.55); backdrop-filter:blur(6px);}
   .ghost-btn:hover{color:var(--text); border-color:var(--faint);}
   .drag-hint{position:absolute; bottom:10px; left:0; right:0; text-align:center; font-size:.75rem; color:var(--faint); pointer-events:none;}
   #glError{position:absolute; inset:auto 16px 40px 16px; background:#2a1215; border:1px solid #6e2430; color:#ffb4b4; border-radius:12px; padding:10px 14px; font-size:.85rem; display:none;}
@@ -107,6 +107,19 @@
   .sticker.centre{cursor:default;}
   .sticker.centre::after{content:""; position:absolute; inset:38%; border-radius:50%; background:rgba(0,0,0,.28); box-shadow:inset 0 1px 2px rgba(255,255,255,.35);}
   .sticker.blank{background:#232633; border-style:dashed; border-color:#343a52; box-shadow:none;}
+  /* 3D tap-to-paint input */
+  .input-toggle{display:grid; grid-template-columns:1fr 1fr; gap:4px; background:#0c0e14; border:1px solid var(--line); border-radius:13px; padding:4px; margin-bottom:14px;}
+  .input-toggle button{min-height:42px; border-radius:10px; font-weight:800; font-size:.9rem; color:var(--muted);}
+  .input-toggle button[aria-pressed="true"]{background:var(--gold); color:var(--gold-ink);}
+  .input-toggle button:disabled{opacity:.45; cursor:default;}
+  .paint3d-stage{position:relative; height:320px; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:radial-gradient(420px 300px at 50% 42%, #1c2130 0%, rgba(28,33,48,0) 70%), #0c0e14;}
+  #paintGl{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab;}
+  #paintGl:active{cursor:grabbing;}
+  .paint3d-label{position:absolute; top:10px; left:12px; font-size:.8rem; font-weight:800; letter-spacing:.03em; color:var(--text); background:rgba(10,11,16,.62); border:1px solid var(--line2); border-radius:999px; padding:6px 12px; pointer-events:none; backdrop-filter:blur(6px);}
+  .paint3d-hint{position:absolute; bottom:10px; left:0; right:0; text-align:center; font-size:.76rem; font-weight:700; color:var(--muted); pointer-events:none; padding:0 10px;}
+  .paint-neighbours{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:10px;}
+  .paint-neighbours .nb{border:1px solid var(--line); background:#0c0e14; border-radius:999px; padding:6px 11px; font-size:.74rem;}
+  @media (max-width:560px){ .paint3d-stage{height:300px;} }
   .palette-label{font-size:.78rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--faint); margin:20px 0 9px;}
   .palette{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
   .pal{display:flex; align-items:center; gap:9px; border:1px solid var(--line2); background:#10121a; border-radius:13px; padding:8px 11px; min-height:52px; text-align:left;}
@@ -346,14 +359,56 @@
     .speed button{padding:0 8px;}
   }
   /* virtual play */
-  .vp-hud{position:absolute;left:14px;bottom:36px;display:flex;align-items:center;gap:7px;background:rgba(10,11,16,.62);border:1px solid var(--line2);border-radius:999px;padding:7px 14px;font-weight:800;font-variant-numeric:tabular-nums;backdrop-filter:blur(6px);pointer-events:none;font-size:.92rem;}
+  /* timer/moves bar below the cube (never overlays stickers) */
+  .vp-hud{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);background:#0c0e14;padding:7px 12px;font-weight:800;font-variant-numeric:tabular-nums;font-size:1rem;}
+  .vp-hud-main{display:flex;align-items:center;justify-content:center;gap:8px;flex:1 1 auto;min-width:0;}
+  .lock-btn{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;min-height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--line2);background:#10121a;color:var(--muted);font-size:.82rem;font-weight:800;white-space:nowrap;}
+  .lock-btn[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--gold-ink);}
+  .paint-lock-btn{position:absolute;top:10px;right:12px;z-index:2;background:rgba(10,11,16,.72);backdrop-filter:blur(6px);}
   .vp-hud[hidden]{display:none;}
-  .vp-hud .vp-hud-time{color:var(--gold);}
+  .vp-hud .vp-hud-label{color:var(--faint);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;}
+  .vp-hud .vp-hud-time{color:var(--text);font-size:1.35rem;line-height:1.1;min-width:76px;text-align:center;}
+  .vp-hud.running .vp-hud-time{color:var(--gold);}
+  .vp-hud.won .vp-hud-time{color:var(--green);}
   .vp-hud .vp-hud-sep{color:var(--faint);}
-  .vp-hud .vp-hud-moves{color:var(--muted);font-size:.82rem;}
-  .vp-timer{font-size:3rem;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1;margin:2px 0 10px;}
-  .vp-timer.running{color:var(--gold);}
-  .vp-timer.won{color:var(--green);}
+  .vp-hud .vp-hud-moves{color:var(--muted);font-size:.95rem;}
+  /* compact panel head (timer/moves live in the bar under the cube) */
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;}
+  .panel-head h1,.panel-head h2{margin:0;}
+  .compact-hint{color:var(--muted);font-size:.9rem;line-height:1.45;margin:0 0 12px;}
+  .compact-hint b{color:var(--text);}
+  /* collapsed instructions, kept below the controls */
+  .howto{border:1px solid var(--line);background:#0c0e14;border-radius:13px;margin-top:14px;padding:0 14px;}
+  .howto summary{cursor:pointer;font-weight:800;font-size:.92rem;color:var(--text);min-height:46px;display:flex;align-items:center;list-style:none;}
+  .howto summary::-webkit-details-marker{display:none;}
+  .howto summary::after{content:"▸";margin-left:auto;color:var(--faint);font-weight:800;}
+  .howto[open] summary::after{content:"▾";}
+  .howto p{color:var(--muted);font-size:.92rem;line-height:1.6;margin:0 0 12px;}
+  .howto p b{color:var(--text);}
+  .howto .vp-keys{margin:0 0 14px;}
+  #panel-play{padding:16px 16px 18px;}
+  #panel-play .challenge-meta{margin-bottom:10px;}
+  #panel-play .meta-pill{padding:7px 8px;}
+  #panel-play .meta-pill .v{font-size:1rem;}
+  #panel-play .challenge-msg{margin-top:10px;padding:10px 13px;}
+  #panel-play .btn-row{flex-wrap:nowrap;}
+  #panel-play .btn-row .btn{flex:1 1 0;min-width:0;padding:6px;font-size:.86rem;line-height:1.2;min-height:48px;text-align:center;}
+  .vp-scramble:empty{display:none;}
+  /* Solve entry: tighter spacing so paint cube + palette come sooner */
+  #panel-solve{padding:16px 16px 18px;}
+  #panel-solve h1{margin-bottom:6px;}
+  #panel-solve .scan-open{min-height:48px;margin-bottom:12px;}
+  #panel-solve .face-tabs{margin-bottom:10px;}
+  #panel-solve .face-hint{font-size:.88rem;margin-bottom:10px;min-height:0;}
+  #panel-solve .input-toggle{margin-bottom:10px;}
+  #panel-solve .paint-neighbours{margin-top:8px;}
+  #panel-solve .paint-neighbours .nb{padding:4px 9px;}
+  #panel-solve .palette-label{margin:14px 0 8px;}
+  #panel-solve .pal{min-height:48px;}
+  #panel-solve .status{margin-top:12px;padding:10px 13px;}
+  #panel-solve .solve-btn{margin-top:12px;min-height:54px;}
+  #panel-solve .subpanel{margin-top:12px;padding:14px;}
+  #panel-solve .subpanel .howto{margin:0 0 12px;}
   .vp-mod{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 8px;}
   .vp-mod-btn{min-height:44px;border-radius:11px;border:1px solid var(--line2);background:#10121a;font-weight:800;font-size:.88rem;color:var(--muted);padding:0 6px;}
   .vp-mod-btn[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--gold-ink);}
@@ -367,13 +422,13 @@
   .vp-scramble{font-family:ui-monospace,Menlo,monospace;font-size:.78rem;color:var(--faint);line-height:1.6;overflow-wrap:anywhere;margin:12px 0 0;text-align:center;}
   .vp-keys{color:var(--faint);font-size:.82rem;line-height:1.55;margin:12px 0 0;}
   .vp-keys .mono{color:var(--muted);}
-  @media (max-width:560px){ .vp-timer{font-size:2.5rem;} .vp-face-btn{min-height:56px;} }
-  .vp-timer.won{animation:vp-pop .55s ease;}
+  @media (max-width:560px){ .vp-face-btn{min-height:56px;} }
+  .vp-hud.won .vp-hud-time{animation:vp-pop .55s ease;}
   @keyframes vp-pop{0%{transform:scale(1);}40%{transform:scale(1.14);}100%{transform:scale(1);}}
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto;}
     .progress > div{transition:none;}
-    .vp-timer.won{animation:none;}
+    .vp-hud.won .vp-hud-time{animation:none;}
   }
 </style>
 </head>
@@ -387,10 +442,10 @@
         <span class="stage-label" id="stageLabel"><b>Example scramble</b></span>
         <button class="ghost-btn" id="resetViewBtn" type="button">Reset view</button>
       </div>
-      <div class="vp-hud" id="vpHud" hidden><span class="vp-hud-time" id="vpHudTime">0.00</span><span class="vp-hud-sep">·</span><span class="vp-hud-moves" id="vpHudMoves">0 moves</span></div>
       <div class="drag-hint" id="dragHint">Drag the cube to look around</div>
       <div id="glError" role="alert"></div>
     </div>
+    <div class="vp-hud" id="vpHud" hidden aria-label="Solve timer and move count"><span class="vp-hud-main"><span class="vp-hud-label">Time</span><span class="vp-hud-time" id="vpHudTime">0.00</span><span class="vp-hud-sep">·</span><span class="vp-hud-moves" id="vpHudMoves">0 moves</span></span><button class="lock-btn" id="vpLockBtn" type="button" aria-pressed="true" aria-label="Lock view: swipes only turn layers, the cube does not orbit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2.2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2.2"/></svg>Lock view</button></div>
 
     <div id="player" hidden>
       <p class="hold-line">
@@ -465,12 +520,27 @@
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" stroke="currentColor" stroke-width="2"/></svg>
       Scan with camera
     </button>
-    <p class="sub">Hold your cube with <span class="dot" style="background:#f8fafc"></span><b>White on top</b> and <span class="dot" style="background:#00b050"></span><b>Green facing you</b>. Pick a colour below, then tap each sticker to match your cube, face by face. Centres are fixed — they name each face.</p>
+    <p class="compact-hint"><span class="dot" style="background:#f8fafc"></span><b>White on top</b> · <span class="dot" style="background:#00b050"></span><b>Green facing you</b></p>
 
     <div class="face-tabs" id="faceTabs" role="group" aria-label="Choose a face to enter"></div>
     <p class="face-hint" id="faceHint"></p>
 
-    <div class="grid-area">
+    <div class="input-toggle" role="group" aria-label="Sticker input style">
+      <button type="button" id="inputMode3dBtn" aria-pressed="true">3D cube</button>
+      <button type="button" id="inputModeGridBtn" aria-pressed="false">Grid</button>
+    </div>
+
+    <div id="paint3dWrap">
+      <div class="paint3d-stage" id="paint3dStage">
+        <canvas id="paintGl" aria-label="3D cube for entering your scramble. Tap a sticker to paint it with the selected colour. Drag to turn the cube."></canvas>
+        <span class="paint3d-label" id="paint3dLabel"></span>
+        <button class="lock-btn paint-lock-btn" id="paintLockBtn" type="button" aria-pressed="true" aria-label="Lock view: dragging does not orbit the paint cube"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2.2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2.2"/></svg>Lock view</button>
+        <span class="paint3d-hint" id="paint3dHint">Tap a sticker to paint · drag to turn the cube</span>
+      </div>
+      <div class="paint-neighbours" id="paintNeighbours" aria-label="Neighbouring faces"></div>
+    </div>
+
+    <div class="grid-area" id="gridArea" hidden>
       <span></span>
       <span class="nb" id="nbTop"></span>
       <span></span>
@@ -497,10 +567,17 @@
       <button class="tool" id="clearBtn" type="button">Clear — enter mine</button>
       <button class="tool" id="solvedBtn" type="button">Solved cube</button>
     </div>
+    <details class="howto">
+      <summary>How to enter your cube</summary>
+      <p>Hold your cube with <b>White on top</b> and <b>Green facing you</b>. Pick a paint colour, then <b>tap stickers on the 3D cube</b> to match yours — drag the cube to turn it, or tap <b>U R F D L B</b> to jump to a face. Centres are fixed and labelled. Prefer flat? Switch to Grid. Or use <b>Scan with camera</b> above.</p>
+    </details>
 
     <div class="subpanel" id="picturePanel">
       <h3>Picture cube / logo centres</h3>
-      <p>On a picture cube the centre stickers have a right way up. Turn this on, then <b>tap each centre</b> in the grid above until its arrow points the way the picture is rotated. The solver will add centre-fixing turns at the end so every picture ends upright.</p>
+      <details class="howto">
+        <summary>How it works</summary>
+        <p>On a picture cube the centre stickers have a right way up. Turn this on, then <b>tap each centre</b> above until its arrow points the way the picture is rotated. The solver will add centre-fixing turns at the end so every picture ends upright.</p>
+      </details>
       <div class="toggle-row">
         <button class="voice-btn" id="pictureToggle" type="button" aria-pressed="false">Picture centres: off</button>
         <span class="scan-msg" id="pictureNote" style="margin:0"></span>
@@ -509,7 +586,10 @@
 
     <div class="subpanel" id="fmcPanel">
       <h3>Fewest-moves mode</h3>
-      <p>Go beyond the first solution: Cube Bot re-solves your cube from <b>all 24 orientations</b> — every way of holding it — and keeps the shortest. Compare the alternatives, load the best into the player, or check your own solution.</p>
+      <details class="howto">
+        <summary>How it works</summary>
+        <p>Go beyond the first solution: Cube Bot re-solves your cube from <b>all 24 orientations</b> — every way of holding it — and keeps the shortest. Compare the alternatives, load the best into the player, or check your own solution.</p>
+      </details>
       <div class="btn-row">
         <button class="btn gold" id="fmcBtn" type="button">Find the shortest solution</button>
       </div>
@@ -526,11 +606,10 @@
 
   <!-- Virtual play -->
   <section class="feature panel" id="panel-play" aria-label="Virtual cube play" hidden>
-    <h2>Virtual Play</h2>
-    <p class="sub">Play the cube right here — no physical cube needed. <b>Swipe any row or column</b> on the 3D cube to turn that layer (middle rows turn the slice, which counts as two moves), and <b>drag the background</b> to look around. One turn per swipe; the buttons and keyboard below are there for precise moves. Your best time and fewest moves are saved on this device.</p>
-    <div class="vp-timer" id="vpTimer" aria-label="Solve timer">0.00</div>
+    <div class="panel-head">
+      <h2>Virtual Play</h2>
+    </div>
     <div class="challenge-meta">
-      <div class="meta-pill"><div class="v" id="vpMoves">0</div><div class="k">Moves</div></div>
       <div class="meta-pill"><div class="v" id="vpBest">—</div><div class="k">Best time</div></div>
       <div class="meta-pill"><div class="v" id="vpFewest">—</div><div class="k">Fewest moves</div></div>
     </div>
@@ -557,7 +636,11 @@
     </div>
     <div class="vp-pad" id="vpPad" aria-label="Tap a face to turn"></div>
     <p class="vp-scramble" id="vpScrambleText"></p>
-    <p class="vp-keys">Keyboard: <span class="mono">U D L R F B</span> turn a face, <span class="mono">Shift</span> + key for counter-clockwise, <span class="mono">Ctrl/⌘+Z</span> undo, <span class="mono">Ctrl/⌘+Shift+Z</span> redo.</p>
+    <details class="howto">
+      <summary>How to play</summary>
+      <p>Play the cube right here — no physical cube needed. <b>Swipe any row or column</b> on the 3D cube to turn that layer (middle rows turn the slice, which counts as two moves), and <b>drag the background</b> to look around when <b>Lock view</b> is off (it is on by default, so swipes only turn layers and the view never spins away). One turn per swipe; the buttons and keyboard are there for precise moves. Your best time and fewest moves are saved on this device.</p>
+      <p class="vp-keys">Keyboard: <span class="mono">U D L R F B</span> turn a face, <span class="mono">Shift</span> + key for counter-clockwise, <span class="mono">Ctrl/⌘+Z</span> undo, <span class="mono">Ctrl/⌘+Shift+Z</span> redo.</p>
+    </details>
   </section>
 
   <!-- Learn -->
@@ -1369,6 +1452,9 @@ var els = {
   playBtn:$('playBtn'), playIcon:$('playIcon'), pauseIcon:$('pauseIcon'),
   prevBtn:$('prevBtn'), nextBtn:$('nextBtn'), restartBtn:$('restartBtn'),
   faceTabs:$('faceTabs'), faceHint:$('faceHint'), stickerGrid:$('stickerGrid'),
+  paint3dWrap:$('paint3dWrap'), paint3dStage:$('paint3dStage'), paintGl:$('paintGl'),
+  paint3dLabel:$('paint3dLabel'), paintNeighbours:$('paintNeighbours'), gridArea:$('gridArea'),
+  inputMode3dBtn:$('inputMode3dBtn'), inputModeGridBtn:$('inputModeGridBtn'),
   nbTop:$('nbTop'), nbBottom:$('nbBottom'), nbLeft:$('nbLeft'), nbRight:$('nbRight'),
   palette:$('palette'), status:$('status'), solveBtn:$('solveBtn'), solveLabel:$('solveLabel')
 };
@@ -1397,7 +1483,7 @@ FACE_NAMES.forEach(function(letter, f){
   var b = document.createElement('button');
   b.type = 'button'; b.className = 'face-tab';
   b.setAttribute('aria-pressed', f === activeFace ? 'true' : 'false');
-  b.setAttribute('aria-label', FACE_TITLE[f] + ' face, ' + COLOUR[f].name + ' centre');
+  b.setAttribute('aria-label', FACE_TITLE[f] + ' face, ' + COLOUR[f].name + ' centre. Turn the cube to this face.');
   b.innerHTML = '<span class="swatch" style="background:' + COLOUR[f].css + '"></span>' +
                 '<span class="fl">' + letter + '</span><span class="fn">' + FACE_TITLE[f] + '</span>';
   b.addEventListener('click', function(){ selectFace(f, true); });
@@ -1434,7 +1520,11 @@ function selectFace(f, rotateView){
   els.nbLeft.innerHTML = neighbourHTML(nb.left, '←');
   els.nbRight.innerHTML = neighbourHTML(nb.right, '→');
   refreshGrid();
-  if (rotateView && !playing && !anim) tweenView(FACE_VIEW[f]);
+  updatePaintCues(f);
+  if (rotateView){
+    if (!playing && !anim) tweenView(FACE_VIEW[f]);
+    tweenPaintView(f);
+  }
 }
 function refreshGrid(){
   for (var i = 0; i < 9; i++){
@@ -1569,6 +1659,7 @@ function refreshStatus(){
 }
 function refreshEntry(){
   refreshGrid(); refreshPalette(); refreshStatus();
+  syncPaintCube();
 }
 
 /* ================= painting ================= */
@@ -1583,6 +1674,7 @@ function paint(posInFace){
     if (typeof pictureMode !== 'undefined' && pictureMode){
       centreRot[activeFace] = ((centreRot[activeFace] || 0) + 1) % 4;
       refreshGrid();
+      if (typeof refreshCentreLabels === 'function') refreshCentreLabels();
       updatePictureNote();
       return;
     }
@@ -1598,6 +1690,17 @@ function paint(posInFace){
   setStageLabel('<b>Your cube</b>');
   if (solution) invalidateSolution(); else rebuildCube();
   refreshEntry();
+}
+// Paint by absolute facelet index (0–53) — the 3D cube's entry point.
+// Shares the exact same state, counts and validation as the 2D grid.
+function paintFacelet(idx){
+  var face = Math.floor(idx / 9), pos = idx % 9;
+  if (face !== activeFace) selectFace(face, false);
+  paint(pos);
+  if (pos !== 4 || (typeof pictureMode !== 'undefined' && pictureMode)){
+    paintFlash = {idx:idx, start:performance.now()};
+    try { if (navigator.vibrate) navigator.vibrate(8); } catch(e){}
+  }
 }
 var painting = false;
 function stickerFromEvent(e){
@@ -2039,6 +2142,45 @@ function tweenView(target){
 }
 $('resetViewBtn').addEventListener('click', function(){ tweenView(DEFAULT_VIEW); });
 
+/* Lock view: on by default in Play (and on the 3D paint cube) so a swipe
+   only turns a layer / paints and the view never orbits away. The choice
+   is saved on this device. */
+var viewLocked = true;
+try {
+  var storedLock = window.localStorage && localStorage.getItem('cubeBotViewLock.v1');
+  if (storedLock !== null) viewLocked = storedLock === '1';
+} catch(err){}
+function playDragHint(){
+  return viewLocked
+    ? 'View locked — swipe a row/column to turn'
+    : 'Swipe a row/column to turn · drag background to orbit';
+}
+function renderViewLock(){
+  ['vpLockBtn','paintLockBtn'].forEach(function(id){
+    var b = $(id);
+    if (b) b.setAttribute('aria-pressed', viewLocked ? 'true' : 'false');
+  });
+  var hint = $('dragHint');
+  if (hint && typeof currentMode !== 'undefined' && currentMode === 'play')
+    hint.textContent = playDragHint();
+  var paintHint = $('paint3dHint');
+  if (paintHint) paintHint.textContent = viewLocked
+    ? 'Tap a sticker to paint · view locked — use U R F D L B to change face'
+    : 'Tap a sticker to paint · drag to turn the cube';
+}
+function setViewLocked(on){
+  viewLocked = !!on;
+  try {
+    if (window.localStorage) localStorage.setItem('cubeBotViewLock.v1', viewLocked ? '1' : '0');
+  } catch(err){}
+  renderViewLock();
+}
+['vpLockBtn','paintLockBtn'].forEach(function(id){
+  var b = $(id);
+  if (b) b.addEventListener('click', function(){ setViewLocked(!viewLocked); });
+});
+renderViewLock();
+
 /* drag to rotate; in Play mode a swipe on the cube turns a layer instead */
 var dragLast = null, vpGesture = null, dragPointerId = null;
 var vpRaycaster = null;
@@ -2072,7 +2214,7 @@ function vpPickCube(e){
   }
   return null;
 }
-function vpGestureMove(hit, dx, dy){
+function vpGestureMove(hit, dx, dy, force){
   // Project the two tangent axes of the touched face to screen space and pick
   // the one the swipe follows; the layer then turns so the touched sticker
   // travels in the swipe direction.
@@ -2096,7 +2238,7 @@ function vpGestureMove(hit, dx, dy){
     if (!best || Math.abs(dot) > Math.abs(best.dot))
       best = {axis:axis, sign:dot >= 0 ? 1 : -1, dot:dot};
   }
-  if (!best || Math.abs(best.dot) < 0.45) return null;
+  if (!best || (!force && Math.abs(best.dot) < 0.45)) return null;
   var v = [0,0,0]; v[best.axis] = best.sign; // desired sticker travel (cube-local)
   var n = hit.normal;
   var omega = [n[1]*v[2]-n[2]*v[1], n[2]*v[0]-n[0]*v[2], n[0]*v[1]-n[1]*v[0]]; // n x v
@@ -2110,9 +2252,12 @@ els.gl.addEventListener('pointerdown', function(e){
   dragging = true; dragLast = {x:e.clientX, y:e.clientY};
   viewTween = null;
   try { els.gl.setPointerCapture(e.pointerId); } catch(err){}
-  if (typeof currentMode !== 'undefined' && currentMode === 'play' && vpCanGesture()){
+  if (typeof currentMode !== 'undefined' && currentMode === 'play'){
     var hit = vpPickCube(e);
-    if (hit) vpGesture = {id:e.pointerId, x:e.clientX, y:e.clientY, hit:hit, decided:false};
+    // A swipe starting on a sticker is a turn, never an orbit — even while
+    // scrambling or in the solution player (then it simply does nothing).
+    if (hit) vpGesture = {id:e.pointerId, x:e.clientX, y:e.clientY, hit:hit,
+                          decided:false, canTurn:vpCanGesture()};
   }
 });
 els.gl.addEventListener('pointermove', function(e){
@@ -2120,15 +2265,25 @@ els.gl.addEventListener('pointermove', function(e){
   if (vpGesture && e.pointerId === vpGesture.id){
     if (!vpGesture.decided){
       var dx = e.clientX - vpGesture.x, dy = e.clientY - vpGesture.y;
-      if (Math.hypot(dx, dy) >= 16){
-        vpGesture.decided = true;
-        var desc = vpGestureMove(vpGesture.hit, dx, dy);
-        if (desc){ vpUserMove(desc); dragLast = {x:e.clientX, y:e.clientY}; return; }
-        vpGesture = null; // ambiguous swipe: fall back to orbiting
+      var dist = Math.hypot(dx, dy);
+      if (dist >= 16){
+        if (!vpGesture.canTurn){ vpGesture.decided = true; return; }
+        // Diagonal swipe: wait for a clearer direction, then take the
+        // nearest axis. A sticker swipe never falls back to orbiting.
+        var desc = vpGestureMove(vpGesture.hit, dx, dy, dist >= 40);
+        if (desc){
+          vpGesture.decided = true;
+          vpUserMove(desc); dragLast = {x:e.clientX, y:e.clientY};
+        }
+        return;
       } else return;
     } else return; // one turn per swipe
   }
   if (!dragging || !dragLast) return;
+  if (typeof currentMode !== 'undefined' && currentMode === 'play' && viewLocked){
+    dragLast = {x:e.clientX, y:e.clientY}; // locked: background drag does nothing
+    return;
+  }
   yaw += (e.clientX - dragLast.x) * 0.008;
   pitch += (e.clientY - dragLast.y) * 0.008;
   pitch = Math.max(-2.2, Math.min(2.2, pitch));
@@ -2140,6 +2295,314 @@ function endDrag(e){
 }
 els.gl.addEventListener('pointerup', endDrag);
 els.gl.addEventListener('pointercancel', endDrag);
+
+/* ================= 3D tap-to-paint input =================
+   A second cube in the Solve panel, same Three.js style as the stage/Play
+   cube. Tap a sticker to paint it with the selected colour; drag (past a
+   small movement threshold) to orbit. Face buttons tween it to that face
+   with the same orientation as the 2D grid (row 0 at the top, column 0 on
+   the left), so 3D and Grid always describe the same cube. */
+var inputMode = '3d'; // '3d' | 'grid'
+var paint3d = null;   // {renderer, scene, camera, root, stickers[], centreLabels[]}
+var paintYaw = 0, paintPitch = 0, paintViewTween = null;
+var paintFlash = null, paintHoverIdx = -1;
+var paintPointer = null;
+var PAINT_TAP_MAX_DIST = 10;   // px: below this a press is a tap, above it an orbit drag
+var PAINT_TAP_MAX_MS = 800;
+var FACE_PAINT_VIEW = [
+  {yaw:0,            pitch: Math.PI/2},  // U: White front, Blue edge at top
+  {yaw:-Math.PI/2,   pitch:0},           // R: Red front, Green edge on left
+  {yaw:0,            pitch:0},           // F: Green front, White edge at top
+  {yaw:0,            pitch:-Math.PI/2},  // D: Yellow front, Green edge at top
+  {yaw: Math.PI/2,   pitch:0},           // L: Orange front, Blue edge on left
+  {yaw: Math.PI,     pitch:0}            // B: Blue front, Red edge on left
+];
+
+function centreLabelTexture(face){
+  var cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  var ctx = cv.getContext('2d');
+  var picture = typeof pictureMode !== 'undefined' && pictureMode;
+  ctx.fillStyle = 'rgba(8,9,13,0.55)';
+  ctx.beginPath();
+  var r = 30, x = 16, y = 16, w = 96, h = 96;
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 58px Manrope, system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (picture){
+    ctx.save();
+    ctx.translate(64, 64);
+    ctx.rotate(((typeof centreRot !== 'undefined' ? centreRot[face] : 0) || 0) * Math.PI/2);
+    ctx.fillText('↑', 0, 2);
+    ctx.restore();
+  } else {
+    ctx.fillText(FACE_NAMES[face], 64, 66);
+  }
+  var tex = new THREE.CanvasTexture(cv);
+  if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+function refreshCentreLabels(){
+  if (!paint3d) return;
+  paint3d.centreLabels.forEach(function(sprite, face){
+    var old = sprite.material.map;
+    sprite.material.map = centreLabelTexture(face);
+    sprite.material.needsUpdate = true;
+    if (old) old.dispose();
+  });
+}
+function initPaint3D(){
+  if (typeof THREE === 'undefined') throw new Error('3D library did not load');
+  var renderer = new THREE.WebGLRenderer({canvas: els.paintGl, antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x232636, 1.05));
+  var key = new THREE.DirectionalLight(0xffffff, 2.4);
+  key.position.set(5, 8, 6);
+  scene.add(key);
+  var rim = new THREE.DirectionalLight(0x8fb0ff, 0.9);
+  rim.position.set(-6, 3, -5);
+  scene.add(rim);
+  var fill = new THREE.DirectionalLight(0xffe9c4, 0.45);
+  fill.position.set(-4, -2, 6);
+  scene.add(fill);
+
+  var root = new THREE.Group();
+  root.rotation.order = 'YXZ';
+  scene.add(root);
+
+  var bodyGeo = THREE.RoundedBoxGeometry
+    ? new THREE.RoundedBoxGeometry(0.94, 0.94, 0.94, 4, 0.07)
+    : new THREE.BoxGeometry(0.94, 0.94, 0.94);
+  var bodyMat = new THREE.MeshStandardMaterial({color:0x0c0d12, roughness:0.42, metalness:0.05});
+  var stickerGeo = new THREE.ShapeGeometry(roundedRectShape(0.82, 0.11), 6);
+  var zAxis = new THREE.Vector3(0,0,1);
+  var stickers = [], centreLabels = [];
+
+  for (var x = -1; x <= 1; x++) for (var y = -1; y <= 1; y++) for (var z = -1; z <= 1; z++){
+    var group = new THREE.Group();
+    group.add(new THREE.Mesh(bodyGeo, bodyMat));
+    [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].forEach(function(n){
+      var axis = n[0] !== 0 ? 0 : n[1] !== 0 ? 1 : 2;
+      if ([x,y,z][axis] !== n[axis]) return; // only outward faces
+      var idx = faceletByPosNormal[[x,y,z].join(',') + '|' + n.join(',')];
+      var mat = new THREE.MeshPhysicalMaterial({
+        color:0x232633, roughness:0.26, metalness:0,
+        clearcoat:0.65, clearcoatRoughness:0.28
+      });
+      var mesh = new THREE.Mesh(stickerGeo, mat);
+      mesh.position.set(n[0]*0.474, n[1]*0.474, n[2]*0.474);
+      mesh.quaternion.setFromUnitVectors(zAxis, new THREE.Vector3(n[0], n[1], n[2]));
+      mesh.userData.faceletIndex = idx;
+      group.add(mesh);
+      stickers[idx] = mesh;
+      if (idx % 9 === 4){
+        // Fixed centre: label it with its face letter (U/R/F/D/L/B).
+        var sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+          map:centreLabelTexture(Math.floor(idx/9)), transparent:true, depthTest:true
+        }));
+        sprite.scale.set(0.46, 0.46, 1);
+        sprite.position.set(n[0]*0.57, n[1]*0.57, n[2]*0.57);
+        group.add(sprite);
+        centreLabels[Math.floor(idx/9)] = sprite;
+      }
+    });
+    group.position.set(x*SPACING, y*SPACING, z*SPACING);
+    root.add(group);
+  }
+  paint3d = {renderer:renderer, scene:scene, camera:camera, root:root,
+             stickers:stickers, centreLabels:centreLabels, raycaster:new THREE.Raycaster(),
+             sizedW:0, sizedH:0};
+  var start = FACE_PAINT_VIEW[activeFace];
+  paintYaw = start.yaw; paintPitch = start.pitch;
+  resizePaint3D();
+  syncPaintCube();
+  requestAnimationFrame(paintLoop);
+}
+function resizePaint3D(){
+  if (!paint3d) return;
+  var w = els.paint3dStage.clientWidth, h = els.paint3dStage.clientHeight;
+  if (!w || !h) return;
+  paint3d.sizedW = w; paint3d.sizedH = h;
+  paint3d.renderer.setSize(w, h, false);
+  paint3d.camera.aspect = w/h;
+  var dist = paint3d.camera.aspect < 0.9 ? 10.2 : paint3d.camera.aspect < 1.15 ? 9.2 : 8.5;
+  var dir = new THREE.Vector3(2.4, 1.7, 7.2).normalize();
+  paint3d.camera.position.copy(dir.multiplyScalar(dist));
+  paint3d.camera.lookAt(0, 0, 0);
+  paint3d.camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resizePaint3D);
+function syncPaintCube(){
+  if (!paint3d) return;
+  paint3d.stickers.forEach(function(mesh, idx){
+    if (!mesh) return;
+    var c = facelets[idx];
+    mesh.material.color.set(c < 0 ? '#232633' : COLOUR[c].hex);
+    mesh.material.roughness = c < 0 ? 0.85 : 0.26;
+    mesh.material.clearcoat = c < 0 ? 0 : 0.65; // blanks stay matte so they never read as a colour
+  });
+}
+function updatePaintCues(f){
+  if (!els.paint3dLabel) return;
+  els.paint3dLabel.textContent = FACE_NAMES[f] + ' · ' + FACE_TITLE[f] + ' — ' + COLOUR[f].name + ' centre';
+  var nb = NEIGHBOURS[f];
+  els.paintNeighbours.innerHTML =
+    '<span class="nb">' + neighbourHTML(nb.top, '↑') + ' above</span>' +
+    '<span class="nb">' + neighbourHTML(nb.left, '←') + ' left</span>' +
+    '<span class="nb">' + neighbourHTML(nb.right, '→') + ' right</span>' +
+    '<span class="nb">' + neighbourHTML(nb.bottom, '↓') + ' below</span>';
+}
+function tweenPaintView(face){
+  if (!paint3d) return;
+  var target = FACE_PAINT_VIEW[face];
+  var dy = target.yaw - paintYaw;
+  while (dy > Math.PI) dy -= Math.PI*2;
+  while (dy < -Math.PI) dy += Math.PI*2;
+  paintViewTween = {fromYaw:paintYaw, toYaw:paintYaw+dy,
+                    fromPitch:paintPitch, toPitch:target.pitch,
+                    start:performance.now(), dur: reducedMotion ? 1 : 550};
+}
+function paintPick(clientX, clientY){
+  if (!paint3d) return -1;
+  var rect = els.paintGl.getBoundingClientRect();
+  if (!rect.width || !rect.height) return -1;
+  var ndc = new THREE.Vector2(
+    ((clientX - rect.left) / rect.width) * 2 - 1,
+    -((clientY - rect.top) / rect.height) * 2 + 1);
+  paint3d.raycaster.setFromCamera(ndc, paint3d.camera);
+  var hits = paint3d.raycaster.intersectObjects(paint3d.stickers, false);
+  return hits.length ? hits[0].object.userData.faceletIndex : -1;
+}
+function setInputMode(mode){
+  if (mode === '3d' && !paint3d) mode = 'grid';
+  inputMode = mode;
+  els.inputMode3dBtn.setAttribute('aria-pressed', mode === '3d' ? 'true' : 'false');
+  els.inputModeGridBtn.setAttribute('aria-pressed', mode === 'grid' ? 'true' : 'false');
+  els.paint3dWrap.hidden = mode !== '3d';
+  els.gridArea.hidden = mode !== 'grid';
+  if (mode === '3d'){ resizePaint3D(); syncPaintCube(); }
+}
+els.inputMode3dBtn.addEventListener('click', function(){ setInputMode('3d'); });
+els.inputModeGridBtn.addEventListener('click', function(){ setInputMode('grid'); });
+
+els.paintGl.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+els.paintGl.addEventListener('pointerdown', function(e){
+  if (paintPointer) return; // one pointer at a time
+  paintViewTween = null;
+  paintPointer = {id:e.pointerId, x:e.clientX, y:e.clientY,
+                  lastX:e.clientX, lastY:e.clientY,
+                  start:performance.now(), orbiting:false,
+                  hitIdx:paintPick(e.clientX, e.clientY)};
+  try { els.paintGl.setPointerCapture(e.pointerId); } catch(err){}
+  e.preventDefault();
+});
+els.paintGl.addEventListener('pointermove', function(e){
+  if (!paintPointer){
+    // Desktop hover feedback only; touch pointers always have a press down.
+    if (e.pointerType === 'mouse'){
+      paintHoverIdx = paintPick(e.clientX, e.clientY);
+      els.paintGl.style.cursor = paintHoverIdx >= 0 ? 'pointer' : 'grab';
+    }
+    return;
+  }
+  if (e.pointerId !== paintPointer.id) return;
+  if (!paintPointer.orbiting){
+    var dx = e.clientX - paintPointer.x, dy = e.clientY - paintPointer.y;
+    if (Math.hypot(dx, dy) <= PAINT_TAP_MAX_DIST) return; // still a possible tap
+    paintPointer.orbiting = true; // past the threshold: this is an orbit drag, never a paint
+    paintPointer.lastX = e.clientX; paintPointer.lastY = e.clientY;
+    return;
+  }
+  if (!viewLocked){
+    paintYaw += (e.clientX - paintPointer.lastX) * 0.008;
+    paintPitch += (e.clientY - paintPointer.lastY) * 0.008;
+    paintPitch = Math.max(-1.75, Math.min(1.75, paintPitch));
+  }
+  paintPointer.lastX = e.clientX; paintPointer.lastY = e.clientY;
+});
+function endPaintPointer(e, cancelled){
+  if (!paintPointer || e.pointerId !== paintPointer.id) return;
+  var p = paintPointer;
+  paintPointer = null;
+  if (cancelled || p.orbiting) return; // an orbit drag never paints
+  if (performance.now() - p.start > PAINT_TAP_MAX_MS) return; // long press: not a tap
+  if (p.hitIdx < 0) return; // tapped the background
+  var upIdx = paintPick(e.clientX, e.clientY);
+  if (upIdx !== -1 && upIdx !== p.hitIdx) return; // slid onto another sticker
+  paintFacelet(p.hitIdx);
+}
+els.paintGl.addEventListener('pointerup', function(e){ endPaintPointer(e, false); });
+els.paintGl.addEventListener('pointercancel', function(e){ endPaintPointer(e, true); });
+els.paintGl.addEventListener('pointerleave', function(){ paintHoverIdx = -1; });
+
+function paintLoop(now){
+  requestAnimationFrame(paintLoop);
+  if (!paint3d || inputMode !== '3d') return;
+  if (typeof currentMode !== 'undefined' && currentMode !== 'solve') return;
+  var w = els.paint3dStage.clientWidth, h = els.paint3dStage.clientHeight;
+  if (!w || !h) return;
+  if (w !== paint3d.sizedW || h !== paint3d.sizedH) resizePaint3D();
+  try {
+    if (paintViewTween){
+      var vt = Math.min(1, (now - paintViewTween.start)/paintViewTween.dur);
+      var ve = easeInOut(vt);
+      paintYaw = paintViewTween.fromYaw + (paintViewTween.toYaw - paintViewTween.fromYaw)*ve;
+      paintPitch = paintViewTween.fromPitch + (paintViewTween.toPitch - paintViewTween.fromPitch)*ve;
+      if (vt >= 1) paintViewTween = null;
+    }
+    paint3d.root.rotation.y = paintYaw;
+    paint3d.root.rotation.x = paintPitch;
+    // Paint flash + hover tint (emissive), reset every frame.
+    var flashT = paintFlash ? (now - paintFlash.start)/320 : 1;
+    if (flashT >= 1) paintFlash = null;
+    paint3d.stickers.forEach(function(mesh, idx){
+      if (!mesh) return;
+      var glow = 0;
+      if (paintFlash && idx === paintFlash.idx) glow = 0.55 * (1 - flashT);
+      else if (idx === paintHoverIdx && !paintPointer) glow = 0.22;
+      if (glow > 0) mesh.material.emissive.set(COLOUR[paintColour].hex).multiplyScalar(glow);
+      else mesh.material.emissive.setRGB(0, 0, 0);
+      var s = (paintFlash && idx === paintFlash.idx) ? 1 + 0.1 * Math.sin(Math.min(1, flashT) * Math.PI) : 1;
+      mesh.scale.set(s, s, 1);
+    });
+    paint3d.renderer.render(paint3d.scene, paint3d.camera);
+  } catch (err){
+    if (window.console) console.error(err);
+  }
+}
+// Small hook for automated checks (mapping, tap-vs-drag, solve-from-paint).
+window.CubeBotPaint = {
+  getFacelets:function(){ return facelets.slice(); },
+  getInputMode:function(){ return inputMode; },
+  setInputMode:setInputMode,
+  selectFace:selectFace,
+  setPaintColour:function(c){ paintColour = c; refreshPalette(); refreshGrid(); },
+  paintFaceletIndex:paintFacelet,
+  getPaintView:function(){ return {yaw:paintYaw, pitch:paintPitch}; },
+  stickerScreenPos:function(idx){
+    if (!paint3d || !paint3d.stickers[idx]) return null;
+    paint3d.root.rotation.y = paintYaw;
+    paint3d.root.rotation.x = paintPitch;
+    paint3d.root.updateMatrixWorld(true);
+    paint3d.camera.updateMatrixWorld(true);
+    var v = new THREE.Vector3();
+    paint3d.stickers[idx].getWorldPosition(v);
+    v.project(paint3d.camera);
+    var rect = els.paintGl.getBoundingClientRect();
+    return {x:rect.left + (v.x + 1)/2 * rect.width,
+            y:rect.top + (1 - v.y)/2 * rect.height, z:v.z};
+  }
+};
 
 function easeInOut(t){ return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; }
 function loop(now){
@@ -2218,6 +2681,15 @@ catch (err){
   els.glError.textContent = 'The 3D view could not start on this device, but entering and solving still work below.';
   if (window.console) console.error(err);
 }
+try { initPaint3D(); setInputMode('3d'); }
+catch (err){
+  // No WebGL for the paint cube: fall back to the grid, which always works.
+  paint3d = null;
+  els.inputMode3dBtn.disabled = true;
+  els.inputMode3dBtn.title = '3D is not available on this device';
+  setInputMode('grid');
+  if (window.console) console.error(err);
+}
 // Pre-build solver tables while the user reads / enters, so Solve is instant.
 function prebuild(){ try { buildTables(); refreshStatus(); } catch(e){} }
 if (window.requestIdleCallback) requestIdleCallback(prebuild, {timeout:5000});
@@ -2262,7 +2734,7 @@ function switchMode(mode){
   if (vpHudEl) vpHudEl.hidden = mode !== 'play';
   var dragHint = $('dragHint');
   if (dragHint) dragHint.textContent = mode === 'play'
-    ? 'Swipe a row/column to turn · drag background to orbit'
+    ? playDragHint()
     : 'Drag the cube to look around';
   if (mode === 'play'){
     enterPlay();
@@ -2296,6 +2768,7 @@ function switchMode(mode){
     setStageLabel('<b>Race a friend</b>');
   }
   resize3D();
+  if (mode === 'solve'){ resizePaint3D(); syncPaintCube(); }
 }
 Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){
   t.addEventListener('click', function(){ switchMode(t.dataset.mode); });
@@ -4214,13 +4687,10 @@ function vpElapsed(){
   return vpFinalMs == null ? 0 : vpFinalMs;
 }
 function vpRender(){
-  var timer = $('vpTimer');
-  timer.textContent = formatTime(vpElapsed());
-  timer.className = 'vp-timer' + (vpTimerRunning ? ' running' : (vpFinalMs != null && isSolvedFacelets(vpFacelets) ? ' won' : ''));
-  $('vpMoves').textContent = vpMoveCount;
   var hud = $('vpHud');
   if (hud){
     hud.hidden = typeof currentMode === 'undefined' || currentMode !== 'play';
+    hud.className = 'vp-hud' + (vpTimerRunning ? ' running' : (vpFinalMs != null && isSolvedFacelets(vpFacelets) ? ' won' : ''));
     $('vpHudTime').textContent = formatTime(vpElapsed());
     $('vpHudMoves').textContent = vpMoveCount + (vpMoveCount === 1 ? ' move' : ' moves');
   }
@@ -4253,7 +4723,6 @@ function vpRender(){
 }
 setInterval(function(){
   if (vpTimerRunning && typeof currentMode !== 'undefined' && currentMode === 'play'){
-    $('vpTimer').textContent = formatTime(vpElapsed());
     var hudTime = $('vpHudTime');
     if (hudTime) hudTime.textContent = formatTime(vpElapsed());
   }
@@ -4848,13 +5317,14 @@ function updatePictureNote(){
   if (!pictureMode){ note.textContent = ''; return; }
   var turned = centreRot.map(function(r, f){ return r ? FACE_NAMES[f] + ' ' + (r*90) + '°' : null; }).filter(Boolean);
   note.textContent = turned.length ? 'Centres set: ' + turned.join(', ') + '. Tap a centre to rotate it.' :
-    'All centres upright. Tap a centre in the grid to rotate its arrow.';
+    'All centres upright. Tap a centre to rotate its arrow.';
 }
 $('pictureToggle').addEventListener('click', function(){
   pictureMode = !pictureMode;
   this.setAttribute('aria-pressed', pictureMode ? 'true' : 'false');
   this.textContent = 'Picture centres: ' + (pictureMode ? 'on' : 'off');
   refreshGrid();
+  refreshCentreLabels();
   updatePictureNote();
 });
 function centreEffect(moves){
