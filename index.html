@@ -131,7 +131,7 @@
   footer{max-width:1180px; margin:0 auto; padding:14px 20px 26px; color:var(--faint); font-size:.82rem; line-height:1.6; text-align:center;}
   /* ---------- modes & feature panels ---------- */
   .side{display:flex; flex-direction:column; gap:14px; min-width:0;}
-  .tabs{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:6px;}
+  .tabs{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:6px;}
   .tab{min-height:44px; border-radius:11px; font-weight:800; font-size:.86rem; color:var(--muted); padding:0 4px;}
   .tab[aria-pressed="true"]{background:var(--gold); color:var(--gold-ink);}
   .feature{padding:20px 20px 22px;}
@@ -325,7 +325,7 @@
   .kids-progress{height:16px; background:#1c1f2a; border-radius:99px; overflow:hidden; margin-top:14px;}
   .kids-progress div{height:100%; width:0; background:var(--green); border-radius:99px; transition:width .4s ease;}
   @media (max-width:560px){
-    .tabs{grid-template-columns:repeat(4,1fr); gap:4px; padding:4px;}
+    .tabs{grid-template-columns:repeat(3,1fr); gap:4px; padding:4px;}
     .tab{font-size:.76rem; min-height:42px;}
     .feature{padding:18px 16px 20px;}
     .pattern-grid{grid-template-columns:1fr;}
@@ -345,9 +345,35 @@
     .speed{margin-left:2px;}
     .speed button{padding:0 8px;}
   }
+  /* virtual play */
+  .vp-hud{position:absolute;left:14px;bottom:36px;display:flex;align-items:center;gap:7px;background:rgba(10,11,16,.62);border:1px solid var(--line2);border-radius:999px;padding:7px 14px;font-weight:800;font-variant-numeric:tabular-nums;backdrop-filter:blur(6px);pointer-events:none;font-size:.92rem;}
+  .vp-hud[hidden]{display:none;}
+  .vp-hud .vp-hud-time{color:var(--gold);}
+  .vp-hud .vp-hud-sep{color:var(--faint);}
+  .vp-hud .vp-hud-moves{color:var(--muted);font-size:.82rem;}
+  .vp-timer{font-size:3rem;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1;margin:2px 0 10px;}
+  .vp-timer.running{color:var(--gold);}
+  .vp-timer.won{color:var(--green);}
+  .vp-mod{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 8px;}
+  .vp-mod-btn{min-height:44px;border-radius:11px;border:1px solid var(--line2);background:#10121a;font-weight:800;font-size:.88rem;color:var(--muted);padding:0 6px;}
+  .vp-mod-btn[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--gold-ink);}
+  .vp-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .vp-face-btn{min-height:62px;border-radius:13px;border:1px solid var(--line2);background:#10121a;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;}
+  .vp-face-btn:hover{border-color:var(--gold);}
+  .vp-face-btn:active{background:#262b3d;}
+  .vp-face-btn .vp-letter{font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:1.25rem;line-height:1;}
+  .vp-face-btn .vp-name{font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);}
+  .vp-face-btn:disabled,.vp-mod-btn:disabled{opacity:.45;cursor:default;}
+  .vp-scramble{font-family:ui-monospace,Menlo,monospace;font-size:.78rem;color:var(--faint);line-height:1.6;overflow-wrap:anywhere;margin:12px 0 0;text-align:center;}
+  .vp-keys{color:var(--faint);font-size:.82rem;line-height:1.55;margin:12px 0 0;}
+  .vp-keys .mono{color:var(--muted);}
+  @media (max-width:560px){ .vp-timer{font-size:2.5rem;} .vp-face-btn{min-height:56px;} }
+  .vp-timer.won{animation:vp-pop .55s ease;}
+  @keyframes vp-pop{0%{transform:scale(1);}40%{transform:scale(1.14);}100%{transform:scale(1);}}
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto;}
     .progress > div{transition:none;}
+    .vp-timer.won{animation:none;}
   }
 </style>
 </head>
@@ -361,7 +387,8 @@
         <span class="stage-label" id="stageLabel"><b>Example scramble</b></span>
         <button class="ghost-btn" id="resetViewBtn" type="button">Reset view</button>
       </div>
-      <div class="drag-hint">Drag the cube to look around</div>
+      <div class="vp-hud" id="vpHud" hidden><span class="vp-hud-time" id="vpHudTime">0.00</span><span class="vp-hud-sep">·</span><span class="vp-hud-moves" id="vpHudMoves">0 moves</span></div>
+      <div class="drag-hint" id="dragHint">Drag the cube to look around</div>
       <div id="glError" role="alert"></div>
     </div>
 
@@ -421,6 +448,7 @@
   <div class="side">
   <nav class="tabs" aria-label="Cube Bot modes">
     <button class="tab" type="button" data-mode="solve" aria-pressed="true">Solve</button>
+    <button class="tab" type="button" data-mode="play" aria-pressed="false">Play</button>
     <button class="tab" type="button" data-mode="learn" aria-pressed="false">Learn</button>
     <button class="tab" type="button" data-mode="patterns" aria-pressed="false">Patterns</button>
     <button class="tab" type="button" data-mode="trainer" aria-pressed="false">Trainer</button>
@@ -494,6 +522,42 @@
       </div>
       <p class="scan-msg" id="fmcCheckMsg" aria-live="polite"></p>
     </div>
+  </section>
+
+  <!-- Virtual play -->
+  <section class="feature panel" id="panel-play" aria-label="Virtual cube play" hidden>
+    <h2>Virtual Play</h2>
+    <p class="sub">Play the cube right here — no physical cube needed. <b>Swipe any row or column</b> on the 3D cube to turn that layer (middle rows turn the slice, which counts as two moves), and <b>drag the background</b> to look around. One turn per swipe; the buttons and keyboard below are there for precise moves. Your best time and fewest moves are saved on this device.</p>
+    <div class="vp-timer" id="vpTimer" aria-label="Solve timer">0.00</div>
+    <div class="challenge-meta">
+      <div class="meta-pill"><div class="v" id="vpMoves">0</div><div class="k">Moves</div></div>
+      <div class="meta-pill"><div class="v" id="vpBest">—</div><div class="k">Best time</div></div>
+      <div class="meta-pill"><div class="v" id="vpFewest">—</div><div class="k">Fewest moves</div></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn gold" id="vpScrambleBtn" type="button">Scramble</button>
+      <button class="btn" id="vpDailyBtn" type="button">Today's Daily</button>
+      <button class="btn" id="vpResetBtn" type="button">Reset to solved</button>
+    </div>
+    <div class="btn-row" style="margin-top:8px">
+      <button class="btn" id="vpUndoBtn" type="button">Undo</button>
+      <button class="btn" id="vpRedoBtn" type="button">Redo</button>
+      <button class="btn" id="vpRestartBtn" type="button">Restart scramble</button>
+    </div>
+    <div class="btn-row" style="margin-top:8px">
+      <button class="btn" id="vpHintBtn" type="button">Hint</button>
+      <button class="btn" id="vpSolveBtn" type="button">Solve from here</button>
+      <button class="btn gold" id="vpBackBtn" type="button" hidden>Back to Play</button>
+    </div>
+    <div class="challenge-msg" id="vpMsg" aria-live="polite">Tap <b>Scramble</b> for a timed solve, <b>Today's Daily</b> for today's challenge, or just start turning.</div>
+    <div class="vp-mod" role="group" aria-label="Turn type">
+      <button class="vp-mod-btn" type="button" data-vp-power="1" aria-pressed="true">Clockwise</button>
+      <button class="vp-mod-btn" type="button" data-vp-power="3" aria-pressed="false">′ Counter</button>
+      <button class="vp-mod-btn" type="button" data-vp-power="2" aria-pressed="false">2 Half turn</button>
+    </div>
+    <div class="vp-pad" id="vpPad" aria-label="Tap a face to turn"></div>
+    <p class="vp-scramble" id="vpScrambleText"></p>
+    <p class="vp-keys">Keyboard: <span class="mono">U D L R F B</span> turn a face, <span class="mono">Shift</span> + key for counter-clockwise, <span class="mono">Ctrl/⌘+Z</span> undo, <span class="mono">Ctrl/⌘+Shift+Z</span> redo.</p>
   </section>
 
   <!-- Learn -->
@@ -1150,6 +1214,100 @@ function validateState(state){
   return null;
 }
 
+// ---- virtual play: generalised layer turns (face + slice) ----
+// A layer turn is {axis, layer, q}: rotate every cubie whose coordinate on
+// `axis` equals `layer` (-1, 0 or 1; 0 is a slice) by q RH quarter turns.
+function descriptorFromFaceMove(m){
+  var mv = MOVES[m];
+  var q = ((mv.q % 4) + 4) % 4;
+  if (q === 3) q = -1;
+  return {axis:mv.axis, layer:mv.layer, q:q};
+}
+function inverseLayerMove(d){
+  var q = ((d.q % 4) + 4) % 4;
+  return {axis:d.axis, layer:d.layer, q:q === 2 ? 2 : -d.q};
+}
+function layerMoveCost(d){ return d.layer === 0 ? 2 : 1; } // slice counts as two (FMC style)
+function layerMoveName(d){
+  var q = ((d.q % 4) + 4) % 4;
+  if (d.layer !== 0){
+    var face = d.axis === 0 ? (d.layer === 1 ? 1 : 4)
+             : d.axis === 1 ? (d.layer === 1 ? 0 : 3)
+             : (d.layer === 1 ? 2 : 5);
+    var power = q === 2 ? 2 : (q === ((FACE_QUARTER[face] % 4) + 4) % 4 ? 1 : 3);
+    return MOVES[face*3 + (power - 1)].name;
+  }
+  // Slice notation: M follows L, E follows D, S follows F.
+  var letter = d.axis === 0 ? 'M' : d.axis === 1 ? 'E' : 'S';
+  var cwQ = d.axis === 2 ? 3 : 1; // q (mod 4) of the plain slice move
+  return letter + (q === 2 ? '2' : q === cwQ ? '' : "'");
+}
+function applyLayerFacelets(facelets, d){
+  var out = facelets.slice();
+  for (var i = 0; i < 54; i++){
+    var fl = FACELETS[i];
+    if (fl.pos[d.axis] !== d.layer) continue;
+    var np = rotVec(fl.pos, d.axis, d.q), nn = rotVec(fl.normal, d.axis, d.q);
+    for (var j = 0; j < 54; j++){
+      var g = FACELETS[j];
+      if (g.pos[0]===np[0]&&g.pos[1]===np[1]&&g.pos[2]===np[2]&&g.normal[0]===nn[0]&&g.normal[1]===nn[1]&&g.normal[2]===nn[2]){ out[j]=facelets[i]; break; }
+    }
+  }
+  return out;
+}
+function rotateAllFacelets(facelets, axis, q){
+  // Physical whole-cube rotation: stickers keep their colours, centres move.
+  var out = new Array(54);
+  for (var i = 0; i < 54; i++){
+    var fl = FACELETS[i];
+    var np = rotVec(fl.pos, axis, q), nn = rotVec(fl.normal, axis, q);
+    for (var j = 0; j < 54; j++){
+      var g = FACELETS[j];
+      if (g.pos[0]===np[0]&&g.pos[1]===np[1]&&g.pos[2]===np[2]&&g.normal[0]===nn[0]&&g.normal[1]===nn[1]&&g.normal[2]===nn[2]){ out[j]=facelets[i]; break; }
+    }
+  }
+  return out;
+}
+function centresHome(fl){
+  for (var f = 0; f < 6; f++) if (fl[f*9+4] !== f) return false;
+  return true;
+}
+function isSolvedFacelets(fl){
+  // Solved in any whole-cube orientation: every face one colour.
+  for (var f = 0; f < 6; f++)
+    for (var i = 1; i < 9; i++)
+      if (fl[f*9+i] !== fl[f*9]) return false;
+  return true;
+}
+function normalizeFacelets(fl){
+  // Find a whole-cube rotation putting centres home (White up, Green front),
+  // so the fixed-centre solver can work after slice turns. Returns the rotated
+  // facelets plus the rotations applied, for mapping moves back.
+  if (centresHome(fl)) return {facelets:fl.slice(), rotations:[]};
+  var queue = [{facelets:fl.slice(), rotations:[]}];
+  var seen = {};
+  seen[fl.join(',')] = true;
+  while (queue.length){
+    var cur = queue.shift();
+    for (var axis = 0; axis < 3; axis++){
+      var next = rotateAllFacelets(cur.facelets, axis, 1);
+      var rotations = cur.rotations.concat([{axis:axis, q:1}]);
+      if (centresHome(next)) return {facelets:next, rotations:rotations};
+      var key = next.join(',');
+      if (!seen[key]){ seen[key] = true; queue.push({facelets:next, rotations:rotations}); }
+    }
+  }
+  return {facelets:fl.slice(), rotations:[]};
+}
+function mapNormalizedMove(m, rotations){
+  // A solver move in the normalised frame, expressed in the original frame.
+  var mv = MOVES[m];
+  var n = [0,0,0]; n[FACE_AXIS[mv.face]] = FACE_LAYER[mv.face];
+  for (var i = rotations.length - 1; i >= 0; i--)
+    n = rotVec(n, rotations[i].axis, -rotations[i].q);
+  return faceOfNormal(n)*3 + (mv.power - 1);
+}
+
 
 </script>
 <script>
@@ -1785,7 +1943,10 @@ function init3D(){
     });
     group.position.set(x*SPACING, y*SPACING, z*SPACING);
     root.add(group);
-    cubies.push({group:group, home:[x,y,z], pos:[x,y,z], stickers:stickers});
+    var cubieObj = {group:group, home:[x,y,z], pos:[x,y,z], stickers:stickers};
+    body.userData.cubie = cubieObj;
+    stickers.forEach(function(st){ st.mesh.userData.cubie = cubieObj; st.mesh.userData.stickerNormal = st.normal; });
+    cubies.push(cubieObj);
   }
   resize3D();
   rebuildCube();
@@ -1825,15 +1986,15 @@ function animQuarter(mv){
   if (mv.power === 2) return FACE_QUARTER[mv.face]*2;
   return -FACE_QUARTER[mv.face];
 }
-function beginPivot(m){
-  var mv = MOVES[m];
+function beginPivotDesc(d){
   var pivot = new THREE.Group();
   root.add(pivot);
-  var layer = cubies.filter(function(c){ return c.pos[mv.axis] === mv.layer; });
+  var layer = cubies.filter(function(c){ return c.pos[d.axis] === d.layer; });
   layer.forEach(function(c){ pivot.attach(c.group); });
-  return {pivot:pivot, layer:layer, angle:animQuarter(mv)*Math.PI/2,
-          axisName:'xyz'[mv.axis], mv:mv};
+  return {pivot:pivot, layer:layer, angle:d.q*Math.PI/2,
+          axisName:'xyz'[d.axis], mv:{axis:d.axis, q:d.q}};
 }
+function beginPivot(m){ return beginPivotDesc(descriptorFromFaceMove(m)); }
 function finishPivot(ctx){
   ctx.pivot.rotation[ctx.axisName] = ctx.angle;
   ctx.layer.forEach(function(c){
@@ -1851,13 +2012,15 @@ function instantApply(m){
   if (!root) return;
   finishPivot(beginPivot(m));
 }
-function animateMove(m, onDone){
+function animateDesc(d, onDone, durOverride){
   if (!root){ onDone(); return; }
-  var ctx = beginPivot(m);
-  var dur = (MOVES[m].power === 2 ? 680 : 500) / speed;
+  var ctx = beginPivotDesc(d);
+  var dur = durOverride != null ? durOverride
+    : (Math.abs(d.q) === 2 ? 680 : 500) / speed;
   if (reducedMotion) dur = Math.min(dur, 160);
   anim = {ctx:ctx, start:performance.now(), dur:dur, onDone:onDone};
 }
+function animateMove(m, onDone){ animateDesc(descriptorFromFaceMove(m), onDone); }
 function cancelAnim(){
   if (!anim) return;
   var ctx = anim.ctx;
@@ -1876,21 +2039,105 @@ function tweenView(target){
 }
 $('resetViewBtn').addEventListener('click', function(){ tweenView(DEFAULT_VIEW); });
 
-/* drag to rotate */
-var dragLast = null;
+/* drag to rotate; in Play mode a swipe on the cube turns a layer instead */
+var dragLast = null, vpGesture = null, dragPointerId = null;
+var vpRaycaster = null;
+function vpPickCube(e){
+  if (!root || !camera || !renderer) return null;
+  if (!vpRaycaster) vpRaycaster = new THREE.Raycaster();
+  var rect = els.gl.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  var ndc = new THREE.Vector2(
+    ((e.clientX - rect.left) / rect.width) * 2 - 1,
+    -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  vpRaycaster.setFromCamera(ndc, camera);
+  var hits = vpRaycaster.intersectObjects(root.children, true);
+  for (var i = 0; i < hits.length; i++){
+    var obj = hits[i].object;
+    if (!obj.userData || !obj.userData.cubie) continue;
+    var cubie = obj.userData.cubie, normal;
+    if (obj.userData.stickerNormal){
+      var nv = new THREE.Vector3(
+        obj.userData.stickerNormal[0], obj.userData.stickerNormal[1], obj.userData.stickerNormal[2]);
+      nv.applyQuaternion(cubie.group.quaternion);
+      normal = [Math.round(nv.x), Math.round(nv.y), Math.round(nv.z)];
+    } else {
+      var local = root.worldToLocal(hits[i].point.clone());
+      var coords = [local.x, local.y, local.z], ax = 0;
+      if (Math.abs(coords[1]) > Math.abs(coords[ax])) ax = 1;
+      if (Math.abs(coords[2]) > Math.abs(coords[ax])) ax = 2;
+      normal = [0,0,0]; normal[ax] = coords[ax] >= 0 ? 1 : -1;
+    }
+    return {cubie:cubie, pos:cubie.pos.slice(), normal:normal, point:hits[i].point.clone()};
+  }
+  return null;
+}
+function vpGestureMove(hit, dx, dy){
+  // Project the two tangent axes of the touched face to screen space and pick
+  // the one the swipe follows; the layer then turns so the touched sticker
+  // travels in the swipe direction.
+  var nAxis = hit.normal[0] !== 0 ? 0 : hit.normal[1] !== 0 ? 1 : 2;
+  var rect = els.gl.getBoundingClientRect();
+  var rootQ = new THREE.Quaternion();
+  root.getWorldQuaternion(rootQ);
+  var swipeLen = Math.hypot(dx, dy);
+  if (!swipeLen) return null;
+  var best = null;
+  for (var axis = 0; axis < 3; axis++){
+    if (axis === nAxis) continue;
+    var e = [0,0,0]; e[axis] = 1;
+    var world = new THREE.Vector3(e[0], e[1], e[2]).applyQuaternion(rootQ);
+    var p0 = hit.point.clone().project(camera);
+    var p1 = hit.point.clone().add(world.multiplyScalar(0.6)).project(camera);
+    var sx = (p1.x - p0.x) * rect.width / 2, sy = -(p1.y - p0.y) * rect.height / 2;
+    var sLen = Math.hypot(sx, sy);
+    if (!sLen) continue;
+    var dot = (dx*sx + dy*sy) / (swipeLen * sLen);
+    if (!best || Math.abs(dot) > Math.abs(best.dot))
+      best = {axis:axis, sign:dot >= 0 ? 1 : -1, dot:dot};
+  }
+  if (!best || Math.abs(best.dot) < 0.45) return null;
+  var v = [0,0,0]; v[best.axis] = best.sign; // desired sticker travel (cube-local)
+  var n = hit.normal;
+  var omega = [n[1]*v[2]-n[2]*v[1], n[2]*v[0]-n[0]*v[2], n[0]*v[1]-n[1]*v[0]]; // n x v
+  var rAxis = omega[0] !== 0 ? 0 : omega[1] !== 0 ? 1 : 2;
+  return {axis:rAxis, layer:hit.pos[rAxis], q:omega[rAxis] > 0 ? 1 : -1};
+}
+els.gl.addEventListener('contextmenu', function(e){ e.preventDefault(); });
 els.gl.addEventListener('pointerdown', function(e){
+  if (dragPointerId !== null) return; // one pointer at a time
+  dragPointerId = e.pointerId;
   dragging = true; dragLast = {x:e.clientX, y:e.clientY};
   viewTween = null;
   try { els.gl.setPointerCapture(e.pointerId); } catch(err){}
+  if (typeof currentMode !== 'undefined' && currentMode === 'play' && vpCanGesture()){
+    var hit = vpPickCube(e);
+    if (hit) vpGesture = {id:e.pointerId, x:e.clientX, y:e.clientY, hit:hit, decided:false};
+  }
 });
 els.gl.addEventListener('pointermove', function(e){
+  if (dragPointerId !== null && e.pointerId !== dragPointerId) return;
+  if (vpGesture && e.pointerId === vpGesture.id){
+    if (!vpGesture.decided){
+      var dx = e.clientX - vpGesture.x, dy = e.clientY - vpGesture.y;
+      if (Math.hypot(dx, dy) >= 16){
+        vpGesture.decided = true;
+        var desc = vpGestureMove(vpGesture.hit, dx, dy);
+        if (desc){ vpUserMove(desc); dragLast = {x:e.clientX, y:e.clientY}; return; }
+        vpGesture = null; // ambiguous swipe: fall back to orbiting
+      } else return;
+    } else return; // one turn per swipe
+  }
   if (!dragging || !dragLast) return;
   yaw += (e.clientX - dragLast.x) * 0.008;
   pitch += (e.clientY - dragLast.y) * 0.008;
   pitch = Math.max(-2.2, Math.min(2.2, pitch));
   dragLast = {x:e.clientX, y:e.clientY};
 });
-function endDrag(){ dragging = false; dragLast = null; }
+function endDrag(e){
+  if (e && dragPointerId !== null && e.pointerId !== dragPointerId) return;
+  vpGesture = null; dragging = false; dragLast = null; dragPointerId = null;
+}
 els.gl.addEventListener('pointerup', endDrag);
 els.gl.addEventListener('pointercancel', endDrag);
 
@@ -1998,6 +2245,7 @@ function showPlayer(moves, kind, label){
 function switchMode(mode){
   if (mode === currentMode) return;
   stopSpeaking();
+  if (currentMode === 'play' && mode !== 'play') vpOnLeave();
   if (currentMode === 'solve'){
     savedSolveFacelets = facelets.slice();
     savedSolveLabel = els.stageLabel.innerHTML;
@@ -2006,11 +2254,19 @@ function switchMode(mode){
   Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){
     t.setAttribute('aria-pressed', t.dataset.mode === mode ? 'true' : 'false');
   });
-  ['solve','learn','patterns','trainer','challenge','puzzles','kids','race'].forEach(function(m){
+  ['solve','play','learn','patterns','trainer','challenge','puzzles','kids','race'].forEach(function(m){
     $('panel-' + m).hidden = m !== mode;
   });
   playing = false;
-  if (mode === 'solve'){
+  var vpHudEl = $('vpHud');
+  if (vpHudEl) vpHudEl.hidden = mode !== 'play';
+  var dragHint = $('dragHint');
+  if (dragHint) dragHint.textContent = mode === 'play'
+    ? 'Swipe a row/column to turn · drag background to orbit'
+    : 'Drag the cube to look around';
+  if (mode === 'play'){
+    enterPlay();
+  } else if (mode === 'solve'){
     if (savedSolveFacelets) facelets = savedSolveFacelets.slice();
     invalidateSolution();
     if (savedSolveLabel) els.stageLabel.innerHTML = savedSolveLabel;
@@ -3805,6 +4061,9 @@ function renderChallenge(){
 }
 function enterChallenge(){
   var moves = dailyScramble();
+  if (typeof vpStoredBest !== 'undefined' && vpStoredBest && vpStoredBest.dailyDate === chalDateKey &&
+      vpStoredBest.dailyMoves != null && (chalBest == null || vpStoredBest.dailyMoves < chalBest))
+    chalBest = vpStoredBest.dailyMoves;
   if (chalInitial && chalFacelets){
     // Resume today's attempt where you left it.
     facelets = chalFacelets.slice();
@@ -3846,6 +4105,9 @@ function chalApply(m, isUndo){
   if (chalSolved(chalFacelets)){
     var n = chalStack.length;
     if (chalBest == null || n < chalBest) chalBest = n;
+    if (typeof vpStoredBest !== 'undefined' && vpStoredBest){
+      vpStoredBest.dailyDate = chalDateKey; vpStoredBest.dailyMoves = chalBest; vpSaveStoredBest();
+    }
     awardProgress('daily');
     renderChallenge();
     msg.className = 'challenge-msg win';
@@ -3905,6 +4167,445 @@ $('chalHintBtn').addEventListener('click', function(){
     } catch(e){ msg.textContent = 'No hint available right now.'; }
   }, 30);
 });
+
+/* ================= virtual play ================= */
+var vpFacelets = solvedFacelets(), vpInitial = solvedFacelets();
+var vpKind = 'free'; // 'free' | 'scramble' | 'daily'
+var vpScrambleMoves = [], vpScrambleLabel = '', vpDailyPar = null, vpDailyDateKey = '';
+var vpStack = [], vpRedoStack = [], vpMoveCount = 0;
+var vpArmed = false, vpRecorded = false, vpUsedHint = false;
+var vpTimerStart = 0, vpTimerRunning = false, vpFinalMs = null;
+var vpQueue = [], vpScrambling = false, vpPlayerActive = false;
+var vpModifier = 1, vpHintDesc = null, vpHintTimer = null;
+var vpFaceBtns = {};
+
+function vpSay(html, win){
+  var msg = $('vpMsg');
+  msg.className = 'challenge-msg' + (win ? ' win' : '');
+  msg.innerHTML = html;
+}
+/* Best time / fewest moves / today's Daily best, saved on this device only
+   (the public app has no server or account). Guarded: some webviews block
+   storage, in which case bests simply last for the session. */
+var vpStoredBest = vpLoadStoredBest();
+function vpLoadStoredBest(){
+  try {
+    var raw = window.localStorage && localStorage.getItem('cubeBotVirtualPlayBest.v1');
+    var o = raw ? JSON.parse(raw) : null;
+    if (o && typeof o === 'object') return {
+      bestMs: typeof o.bestMs === 'number' && o.bestMs > 0 ? o.bestMs : null,
+      fewestMoves: typeof o.fewestMoves === 'number' && o.fewestMoves > 0 ? o.fewestMoves : null,
+      dailyDate: typeof o.dailyDate === 'string' ? o.dailyDate : '',
+      dailyMoves: typeof o.dailyMoves === 'number' && o.dailyMoves > 0 ? o.dailyMoves : null
+    };
+  } catch(e){}
+  return {bestMs:null, fewestMoves:null, dailyDate:'', dailyMoves:null};
+}
+function vpSaveStoredBest(){
+  try {
+    if (window.localStorage) localStorage.setItem('cubeBotVirtualPlayBest.v1', JSON.stringify(vpStoredBest));
+  } catch(e){}
+}
+function vpBestStats(){
+  return {best:vpStoredBest.bestMs, fewest:vpStoredBest.fewestMoves};
+}
+function vpElapsed(){
+  if (vpTimerRunning) return performance.now() - vpTimerStart;
+  return vpFinalMs == null ? 0 : vpFinalMs;
+}
+function vpRender(){
+  var timer = $('vpTimer');
+  timer.textContent = formatTime(vpElapsed());
+  timer.className = 'vp-timer' + (vpTimerRunning ? ' running' : (vpFinalMs != null && isSolvedFacelets(vpFacelets) ? ' won' : ''));
+  $('vpMoves').textContent = vpMoveCount;
+  var hud = $('vpHud');
+  if (hud){
+    hud.hidden = typeof currentMode === 'undefined' || currentMode !== 'play';
+    $('vpHudTime').textContent = formatTime(vpElapsed());
+    $('vpHudMoves').textContent = vpMoveCount + (vpMoveCount === 1 ? ' move' : ' moves');
+  }
+  var stats = vpBestStats();
+  $('vpBest').textContent = stats.best == null ? '—' : formatTime(stats.best);
+  $('vpFewest').textContent = stats.fewest == null ? '—' : stats.fewest;
+  $('vpScrambleText').textContent = vpScrambleMoves.length
+    ? vpScrambleLabel + ': ' + vpScrambleMoves.map(function(m){ return notation(m); }).join(' ')
+    : '';
+  var busy = vpScrambling || vpPlayerActive;
+  $('vpUndoBtn').disabled = busy || (vpStack.length === 0 && vpQueue.length === 0);
+  $('vpRedoBtn').disabled = busy || vpRedoStack.length === 0;
+  $('vpRestartBtn').disabled = busy || vpKind === 'free';
+  var solved = isSolvedFacelets(vpFacelets);
+  $('vpHintBtn').disabled = busy || solved || !!anim || vpQueue.length > 0;
+  $('vpSolveBtn').disabled = busy || solved || !!anim || vpQueue.length > 0;
+  $('vpBackBtn').hidden = !vpPlayerActive;
+  Array.prototype.forEach.call(document.querySelectorAll('.vp-mod-btn'), function(b){
+    b.disabled = busy;
+    b.setAttribute('aria-pressed', +b.dataset.vpPower === vpModifier ? 'true' : 'false');
+  });
+  Object.keys(vpFaceBtns).forEach(function(face){
+    var b = vpFaceBtns[face];
+    b.disabled = busy;
+    var m = (+face)*3 + (vpModifier - 1);
+    b.querySelector('.vp-letter').textContent = notation(m);
+    b.setAttribute('aria-label', 'Turn ' + FACE_TITLE[face] + ' face ' +
+      (vpModifier === 2 ? 'half turn' : vpModifier === 3 ? 'counter-clockwise' : 'clockwise'));
+  });
+}
+setInterval(function(){
+  if (vpTimerRunning && typeof currentMode !== 'undefined' && currentMode === 'play'){
+    $('vpTimer').textContent = formatTime(vpElapsed());
+    var hudTime = $('vpHudTime');
+    if (hudTime) hudTime.textContent = formatTime(vpElapsed());
+  }
+}, 47);
+
+function vpClearHint(){
+  if (vpHintTimer){ clearTimeout(vpHintTimer); vpHintTimer = null; }
+  vpHintDesc = null;
+  cubies.forEach(function(c){
+    c.stickers.forEach(function(st){ st.mesh.material.emissive.setHex(0x000000); });
+  });
+}
+function vpHighlightLayer(d){
+  vpClearHint();
+  vpHintDesc = d;
+  cubies.forEach(function(c){
+    if (c.pos[d.axis] !== d.layer) return;
+    c.stickers.forEach(function(st){
+      st.mesh.material.emissive.setHex(0xf5c518);
+      st.mesh.material.emissiveIntensity = 0.5;
+    });
+  });
+  vpHintTimer = setTimeout(vpClearHint, 5000);
+}
+function vpCanGesture(){
+  return !vpPlayerActive && !vpScrambling;
+}
+function vpOnLeave(){
+  vpQueue = [];
+  vpScrambling = false;
+  vpPlayerActive = false;
+  vpClearHint();
+  cancelAnim();
+}
+function vpStageLabel(){
+  setStageLabel(vpKind === 'daily' ? '<b>Virtual Play</b> · Daily'
+    : vpKind === 'scramble' ? '<b>Virtual Play</b> · timed scramble'
+    : '<b>Virtual Play</b> · free play');
+}
+function enterPlay(){
+  vpPlayerActive = false;
+  vpQueue = [];
+  vpScrambling = false;
+  facelets = vpFacelets.slice();
+  invalidateSolution();
+  vpStageLabel();
+  vpRender();
+}
+function vpResetAttempt(){
+  vpStack = []; vpRedoStack = []; vpMoveCount = 0;
+  vpTimerRunning = false; vpFinalMs = null; vpRecorded = false; vpUsedHint = false;
+  vpClearHint();
+}
+function vpLoadScramble(moves, kind, label){
+  vpQueue = []; vpPlayerActive = false; cancelAnim();
+  vpKind = kind; vpScrambleMoves = moves.slice(); vpScrambleLabel = label;
+  vpFacelets = solvedFacelets();
+  moves.forEach(function(m){ vpFacelets = applyMoveFacelets(vpFacelets, m); });
+  vpInitial = vpFacelets.slice();
+  vpResetAttempt();
+  vpArmed = true;
+  // Animate the scramble from solved; the logical state is already final, so
+  // leaving mid-animation still resumes on the full scramble.
+  facelets = solvedFacelets();
+  invalidateSolution();
+  vpStageLabel();
+  vpScrambling = true;
+  moves.forEach(function(m){ vpQueue.push({kind:'visual', desc:descriptorFromFaceMove(m)}); });
+  vpSay(kind === 'daily'
+    ? 'Loading today\'s Daily scramble… the timer starts on your first turn.'
+    : 'Scrambling… the timer starts on your first turn.');
+  vpRender();
+  vpProcessQueue();
+}
+function vpScramble(){
+  vpDailyPar = null;
+  vpLoadScramble(randomScrambleMoves(), 'scramble', 'Scramble');
+}
+function vpLoadDaily(){
+  var moves = dailyScramble(); // sets chalDateKey; same seed as the Daily tab
+  vpDailyDateKey = chalDateKey;
+  if (vpStoredBest.dailyDate === chalDateKey && vpStoredBest.dailyMoves != null &&
+      (chalBest == null || vpStoredBest.dailyMoves < chalBest))
+    chalBest = vpStoredBest.dailyMoves;
+  vpDailyPar = null;
+  vpLoadScramble(moves, 'daily', 'Daily ' + chalDateKey);
+  var initial = vpInitial.slice(), dateKey = chalDateKey;
+  setTimeout(function(){
+    try {
+      buildTables();
+      var conv = stateFromFacelets(initial);
+      var sol = conv.state ? simplifyMoves(solveState(conv.state)) : null;
+      if (vpKind === 'daily' && vpDailyDateKey === dateKey)
+        vpDailyPar = sol ? sol.length : null;
+    } catch(e){}
+  }, 60);
+}
+function vpResetSolved(){
+  vpQueue = []; vpScrambling = false; vpPlayerActive = false; cancelAnim();
+  vpKind = 'free'; vpScrambleMoves = []; vpScrambleLabel = '';
+  vpFacelets = solvedFacelets(); vpInitial = solvedFacelets();
+  vpArmed = false;
+  vpResetAttempt();
+  facelets = vpFacelets.slice();
+  invalidateSolution();
+  vpStageLabel();
+  vpSay('Solved cube. Swipe a row or column to turn it, or tap <b>Scramble</b> for a timed solve.');
+  vpRender();
+}
+function vpRestart(){
+  if (vpKind === 'free') return;
+  vpQueue = []; vpScrambling = false; vpPlayerActive = false; cancelAnim();
+  vpFacelets = vpInitial.slice();
+  vpResetAttempt();
+  vpArmed = true;
+  facelets = vpFacelets.slice();
+  invalidateSolution();
+  vpStageLabel();
+  vpSay('Back to the ' + (vpKind === 'daily' ? 'Daily' : '') + ' scramble. Timer starts on your first turn — good luck.');
+  vpRender();
+}
+function vpProcessQueue(){
+  if (anim || !vpQueue.length) return;
+  var item = vpQueue.shift();
+  if (item.kind === 'visual'){
+    animateDesc(item.desc, function(){
+      if (!vpQueue.length){
+        vpScrambling = false;
+        facelets = vpFacelets.slice();
+        vpSay(vpKind === 'daily'
+          ? 'Today\'s Daily is on the cube. Solve it virtually — fewest moves wins, and your best is saved on this device.'
+          : 'Scrambled! Your timer starts on the first turn.');
+      }
+      vpRender();
+      vpProcessQueue();
+    }, reducedMotion ? 30 : 85);
+    return;
+  }
+  // User turn (move / undo / redo): apply logically as the turn begins.
+  var desc = item.desc;
+  if (item.kind === 'undo'){
+    if (!vpStack.length){ vpRender(); vpProcessQueue(); return; }
+    desc = inverseLayerMove(vpStack[vpStack.length - 1]);
+  } else if (item.kind === 'redo'){
+    if (!vpRedoStack.length){ vpRender(); vpProcessQueue(); return; }
+    desc = vpRedoStack[vpRedoStack.length - 1];
+  }
+  if (vpArmed && !vpTimerRunning && vpFinalMs == null && item.kind === 'move'){
+    vpTimerRunning = true;
+    vpTimerStart = performance.now();
+  }
+  vpClearHint();
+  vpFacelets = applyLayerFacelets(vpFacelets, desc);
+  if (item.kind === 'move'){
+    vpStack.push(desc); vpRedoStack = []; vpMoveCount += layerMoveCost(desc);
+  } else if (item.kind === 'undo'){
+    vpStack.pop(); vpRedoStack.push(desc === null ? null : inverseLayerMove(desc));
+    vpMoveCount = Math.max(0, vpMoveCount - layerMoveCost(desc));
+  } else if (item.kind === 'redo'){
+    vpRedoStack.pop(); vpStack.push(desc); vpMoveCount += layerMoveCost(desc);
+  }
+  var solvedNow = isSolvedFacelets(vpFacelets);
+  var finalMs = null;
+  if (solvedNow && vpTimerRunning){
+    finalMs = performance.now() - vpTimerStart;
+    vpTimerRunning = false;
+    vpFinalMs = finalMs;
+  }
+  vpRender();
+  animateDesc(desc, function(){
+    if (solvedNow) vpOnSolved(finalMs);
+    else if (item.kind === 'move')
+      vpSay('Move ' + vpMoveCount + ': <span class="mono"><b>' +
+        layerMoveName(desc).replace("'", '′') + '</b></span>' +
+        (desc.layer === 0 ? ' — slice turn, counts as two moves.' : ''));
+    vpRender();
+    vpProcessQueue();
+  }, Math.abs(desc.q) === 2 ? 260 : 185);
+}
+function vpEnqueue(item){
+  if (vpPlayerActive || vpScrambling) return;
+  if (vpQueue.length >= 16) return;
+  vpQueue.push(item);
+  vpRender();
+  vpProcessQueue();
+}
+function vpUserMove(desc){ vpEnqueue({kind:'move', desc:desc}); }
+function vpOnSolved(finalMs){
+  setStageLabel('<b>Virtual Play</b> · solved');
+  if (vpArmed && finalMs != null && !vpRecorded){
+    vpRecorded = true;
+    var entry = {
+      ms: finalMs,
+      scramble: vpScrambleMoves.map(function(m){ return MOVES[m].name; }).join(' '),
+      splits: null, moves: vpMoveCount,
+      source: vpKind === 'daily' ? 'virtual-daily' : 'virtual',
+      createdAt: new Date().toISOString()
+    };
+    solveHistory.unshift(entry);
+    if (vpStoredBest.bestMs == null || finalMs < vpStoredBest.bestMs) vpStoredBest.bestMs = finalMs;
+    if (vpStoredBest.fewestMoves == null || vpMoveCount < vpStoredBest.fewestMoves) vpStoredBest.fewestMoves = vpMoveCount;
+    vpSaveStoredBest();
+    renderHistory();
+    awardProgress(vpKind === 'daily' ? 'daily' : 'trainer');
+    var stats = vpBestStats();
+    var extra = '';
+    if (vpKind === 'daily'){
+      if (vpDailyPar == null){
+        try {
+          var conv0 = stateFromFacelets(vpInitial);
+          var sol0 = conv0.state ? simplifyMoves(solveState(conv0.state)) : null;
+          vpDailyPar = sol0 ? sol0.length : null;
+        } catch(e){}
+      }
+      if (chalBest == null || vpMoveCount < chalBest) chalBest = vpMoveCount;
+      vpStoredBest.dailyDate = vpDailyDateKey; vpStoredBest.dailyMoves = chalBest;
+      vpSaveStoredBest();
+      extra = vpDailyPar != null
+        ? (vpMoveCount <= vpDailyPar
+            ? ' That matches or beats par (' + vpDailyPar + ') — outstanding.'
+            : ' Par is ' + vpDailyPar + ' — restart and try to shave off ' + (vpMoveCount - vpDailyPar) + ' moves.')
+        : '';
+      extra += ' Daily best saved on this device.';
+    }
+    vpSay('🎉 <b>Solved in ' + formatTime(finalMs) + ' with ' + vpMoveCount + ' moves!</b>' +
+      (stats.best != null && finalMs <= stats.best ? ' New best time!' : '') +
+      (stats.fewest != null && vpMoveCount <= stats.fewest ? ' Fewest moves yet!' : '') +
+      extra + ' Best saved on this device — scramble again to beat it.', true);
+  } else if (vpMoveCount > 0 || vpStack.length){
+    vpSay('🎉 <b>Solved!</b> Every face is one colour. Tap <b>Scramble</b> for a timed solve that counts toward your best time and fewest moves.', true);
+  }
+  vpRender();
+}
+function vpExplainDesc(d){
+  var layerName = d.axis === 1 ? (d.layer === 1 ? 'top' : d.layer === -1 ? 'bottom' : 'middle horizontal')
+    : d.axis === 0 ? (d.layer === 1 ? 'right' : d.layer === -1 ? 'left' : 'middle vertical')
+    : (d.layer === 1 ? 'front' : d.layer === -1 ? 'back' : 'middle front-to-back');
+  if (Math.abs(d.q) === 2)
+    return 'Turn the <b>' + layerName + ' layer</b> a <b>half turn (180°)</b> — either direction works.';
+  // Clockwise as seen looking at the layer from its outer side (slice: from
+  // the side its notation follows — M from the left, E from below, S from front).
+  var face = d.layer !== 0
+    ? (d.axis === 0 ? (d.layer === 1 ? 1 : 4) : d.axis === 1 ? (d.layer === 1 ? 0 : 3) : (d.layer === 1 ? 2 : 5))
+    : (d.axis === 0 ? 4 : d.axis === 1 ? 3 : 2);
+  var cw = ((d.q % 4) + 4) % 4 === ((FACE_QUARTER[face] % 4) + 4) % 4;
+  var viewSide = d.layer !== 0 ? FACE_TITLE[face].toLowerCase()
+    : (d.axis === 0 ? 'left' : d.axis === 1 ? 'bottom' : 'front');
+  return 'Turn the <b>' + layerName + ' layer</b> <b>' + (cw ? 'clockwise' : 'counter-clockwise') +
+    '</b>, as if looking straight at the ' + viewSide + ' side.';
+}
+function vpSolveFromState(onDone){
+  // Solver works in the centres-home frame; map its moves back to ours.
+  var norm = normalizeFacelets(vpFacelets);
+  buildTables();
+  var conv = stateFromFacelets(norm.facelets);
+  if (!conv.state || validateState(conv.state)) return null;
+  var sol = simplifyMoves(solveState(conv.state));
+  return {norm:norm, sol:sol,
+    mapped: sol.map(function(m){ return mapNormalizedMove(m, norm.rotations); })};
+}
+$('vpScrambleBtn').addEventListener('click', vpScramble);
+$('vpDailyBtn').addEventListener('click', vpLoadDaily);
+$('vpResetBtn').addEventListener('click', vpResetSolved);
+$('vpRestartBtn').addEventListener('click', vpRestart);
+$('vpUndoBtn').addEventListener('click', function(){ vpEnqueue({kind:'undo'}); });
+$('vpRedoBtn').addEventListener('click', function(){ vpEnqueue({kind:'redo'}); });
+$('vpHintBtn').addEventListener('click', function(){
+  if (anim || vpQueue.length || vpScrambling || vpPlayerActive) return;
+  if (isSolvedFacelets(vpFacelets)){ vpSay('Already solved — scramble to play again.'); return; }
+  vpSay('Thinking…');
+  setTimeout(function(){
+    try {
+      var r = vpSolveFromState();
+      if (!r || !r.mapped.length){ vpSay('No hint available for this state.'); return; }
+      vpUsedHint = true;
+      var desc = descriptorFromFaceMove(r.mapped[0]);
+      vpHighlightLayer(desc);
+      vpSay('Hint: <span class="mono"><b>' + notation(r.mapped[0]) + '</b></span> — ' +
+        vpExplainDesc(desc) + ' The layer is highlighted on the cube. A full solution from here takes ' +
+        r.mapped.length + ' moves.');
+    } catch(e){ vpSay('No hint available right now.'); }
+  }, 30);
+});
+$('vpSolveBtn').addEventListener('click', function(){
+  if (anim || vpQueue.length || vpScrambling || vpPlayerActive) return;
+  if (isSolvedFacelets(vpFacelets)){ vpSay('Already solved — scramble to play again.'); return; }
+  vpSay('Solving from here…');
+  setTimeout(function(){
+    try {
+      var r = vpSolveFromState();
+      if (!r || !r.sol.length){ vpSay('Could not solve this state.'); return; }
+      // Show the player the centres-home orientation so its hold instructions
+      // are exact; vpFacelets stays as the player left it, so Back to Play
+      // (and Undo) return to that exact cube.
+      facelets = r.norm.facelets.slice();
+      vpPlayerActive = true;
+      vpClearHint();
+      showPlayer(r.sol.slice(), 'solve', '<b>Virtual Play</b> · solution');
+      vpSay('Here is the step-by-step solution from your virtual cube — use the player above the cube. ' +
+        'Tap <b>Back to Play</b> to return to your cube exactly as you left it.');
+      vpRender();
+      $('stagePanel').scrollIntoView({block:'start', behavior: reducedMotion ? 'auto' : 'smooth'});
+    } catch(e){ vpSay('Could not solve this state right now.'); }
+  }, 30);
+});
+$('vpBackBtn').addEventListener('click', function(){
+  vpPlayerActive = false;
+  vpClearHint();
+  facelets = vpFacelets.slice();
+  invalidateSolution();
+  vpStageLabel();
+  vpSay('Back to your virtual cube, exactly as you left it.');
+  vpRender();
+});
+Array.prototype.forEach.call(document.querySelectorAll('.vp-mod-btn'), function(b){
+  b.addEventListener('click', function(){ vpModifier = +b.dataset.vpPower; vpRender(); });
+});
+(function buildVpPad(){
+  var pad = $('vpPad');
+  [0,3,4,1,2,5].forEach(function(face){ // U D L / R F B
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'vp-face-btn';
+    b.innerHTML = '<span class="vp-letter">' + FACE_NAMES[face] + '</span>' +
+      '<span class="vp-name">' + FACE_TITLE[face] + '</span>';
+    b.addEventListener('click', function(){
+      vpUserMove(descriptorFromFaceMove(face*3 + (vpModifier - 1)));
+    });
+    vpFaceBtns[face] = b;
+    pad.appendChild(b);
+  });
+})();
+document.addEventListener('keydown', function(e){
+  if (typeof currentMode === 'undefined' || currentMode !== 'play') return;
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) return;
+  var key = (e.key || '').toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && key === 'z'){
+    e.preventDefault();
+    vpEnqueue({kind: e.shiftKey ? 'redo' : 'undo'});
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && key === 'y'){
+    e.preventDefault();
+    vpEnqueue({kind:'redo'});
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  var face = FACE_NAMES.indexOf(key.toUpperCase());
+  if (face < 0 || key.length !== 1) return;
+  e.preventDefault();
+  vpUserMove(descriptorFromFaceMove(face*3 + ((e.shiftKey || e.key !== key) ? 2 : 0)));
+});
+vpRender();
 
 /* ================= badges, streaks, offline ================= */
 var progressCounts = {solve:0, trainer:0, pattern:0, daily:0, kids:0, race:0, cards:0, fmc:0};
